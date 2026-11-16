@@ -2,7 +2,8 @@
 
 import unittest
 
-from src.family_map import ACCORD_TO_FAMILY, FAMILIES, derive_family
+from src.family_map import ACCORD_TO_FAMILY, FAMILIES
+from src.utils import derive_family
 
 # The 21 accords that occur in the Parfumo data.
 ALL_ACCORDS = [
@@ -41,7 +42,3 @@ class TestFamilyMap(unittest.TestCase):
         self.assertIsNone(derive_family("Synthetic"))
         self.assertIsNone(derive_family("Main Accords"))
         self.assertIsNone(derive_family(float("nan")))
-
-
-if __name__ == "__main__":
-    unittest.main()

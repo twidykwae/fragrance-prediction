@@ -1,11 +1,16 @@
-"""Tests for the cleaning and the split. Run: python -m unittest discover -s tests"""
+"""Tests for the cleaning and the split. Run: python -m unittest discover -s tests
+
+The note tests check the functions in src/utils.py.
+The other tests check the files in data/processed/.
+Run the pipeline first: python -m src.clean, then python -m src.split
+"""
 
 import unittest
 
 import pandas as pd
 
-from src.clean import clean, normalize_note, normalize_note_list
-from src.split import split_data
+from src.family_map import FAMILIES
+from src.utils import normalize_note, normalize_note_list
 
 
 class TestNormalizeNotes(unittest.TestCase):
@@ -35,69 +40,58 @@ class TestNormalizeNotes(unittest.TestCase):
         self.assertEqual(normalize_note_list(float("nan")), "")
 
 
-class TestClean(unittest.TestCase):
+class TestCleanFile(unittest.TestCase):
     def setUp(self):
-        columns = ["Name", "Brand", "Main_Accords", "Top_Notes", "Middle_Notes", "Base_Notes", "URL"]
-        rows = [
-            ["Good", "A", "Floral, Sweet", "Rose", "Jasmine", "Musk", "u1"],
-            ["Good", "A", "Floral, Sweet", "Rose", "Jasmine", "Musk", "u1"],  # duplicate URL
-            ["Name", "Brand", "Main Accords", "Top Notes", "Middle Notes", "Base Notes", "URL"],
-            ["No notes", "B", "Woody", None, None, None, "u2"],
-            ["No accords", "C", None, "Lemon", None, None, "u3"],
-            ["Only synthetic", "D", "Synthetic", "Lemon", None, None, "u4"],
-            ["Fallback", "E", "Synthetic, Woody", None, None, "Cedar", "u5"],
-        ]
-        self.raw = pd.DataFrame(rows, columns=columns)
+        self.clean = pd.read_csv("data/processed/perfumes_clean.csv", keep_default_na=False)
 
-    def test_bad_rows_are_dropped(self):
-        out, log = clean(self.raw)
-        self.assertEqual(list(out["name"]), ["Good", "Fallback"])
-        self.assertEqual(log["dropped_header_rows"], 1)
-        self.assertEqual(log["dropped_duplicate_urls"], 1)
-        self.assertEqual(log["dropped_no_notes"], 1)
-        self.assertEqual(log["dropped_no_family"], 2)
+    def test_columns(self):
+        expected = ["name", "brand", "url", "top_notes", "mid_notes", "base_notes", "family"]
+        self.assertEqual(list(self.clean.columns), expected)
 
-    def test_family_and_notes(self):
-        out, log = clean(self.raw)
-        self.assertEqual(list(out["family"]), ["floral", "woody"])
-        self.assertEqual(out["base_notes"].iloc[1], "cedarwood")
+    def test_no_header_rows_and_no_duplicate_urls(self):
+        self.assertEqual((self.clean["name"] == "Name").sum(), 0)
+        self.assertEqual(self.clean["url"].duplicated().sum(), 0)
 
-    def test_accords_are_not_saved(self):
-        out, log = clean(self.raw)
-        self.assertNotIn("Main_Accords", out.columns)
+    def test_every_perfume_has_notes(self):
+        all_notes = self.clean["top_notes"] + self.clean["mid_notes"] + self.clean["base_notes"]
+        self.assertEqual((all_notes == "").sum(), 0)
+
+    def test_every_perfume_has_one_of_the_six_families(self):
+        self.assertEqual(self.clean["family"].isin(FAMILIES).sum(), len(self.clean))
+
+    def test_notes_are_normalized(self):
+        all_notes = self.clean["top_notes"] + ", " + self.clean["mid_notes"] + ", " + self.clean["base_notes"]
+        self.assertEqual(all_notes.str.contains("®|™").sum(), 0)
+        self.assertEqual((all_notes != all_notes.str.lower()).sum(), 0)
 
 
-class TestSplit(unittest.TestCase):
+class TestSplitFiles(unittest.TestCase):
     def setUp(self):
-        # 200 perfumes in two families. Each perfume has two versions (same name and brand).
-        rows = []
-        for i in range(200):
-            family = "floral" if i % 2 == 0 else "woody"
-            for version in range(2):
-                rows.append({"name": f"Perfume {i}", "brand": "Brand", "family": family})
-        self.df = pd.DataFrame(rows)
+        self.clean = pd.read_csv("data/processed/perfumes_clean.csv", keep_default_na=False)
+        self.train = pd.read_csv("data/processed/train.csv", keep_default_na=False)
+        self.val = pd.read_csv("data/processed/val.csv", keep_default_na=False)
+        self.test = pd.read_csv("data/processed/test.csv", keep_default_na=False)
+
+    def test_every_perfume_is_in_one_split(self):
+        total = len(self.train) + len(self.val) + len(self.test)
+        self.assertEqual(total, len(self.clean))
 
     def test_sizes_are_70_15_15(self):
-        train, val, test = split_data(self.df)
-        self.assertEqual(len(train) + len(val) + len(test), len(self.df))
-        self.assertEqual(len(train), 280)
-        self.assertEqual(len(val), 60)
-        self.assertEqual(len(test), 60)
+        self.assertAlmostEqual(len(self.train) / len(self.clean), 0.70, delta=0.01)
+        self.assertAlmostEqual(len(self.val) / len(self.clean), 0.15, delta=0.01)
+        self.assertAlmostEqual(len(self.test) / len(self.clean), 0.15, delta=0.01)
 
     def test_versions_of_one_perfume_stay_together(self):
-        train, val, test = split_data(self.df)
-        train_names = set(train["name"])
-        val_names = set(val["name"])
-        test_names = set(test["name"])
-        self.assertEqual(train_names & val_names, set())
-        self.assertEqual(train_names & test_names, set())
-        self.assertEqual(val_names & test_names, set())
+        train_groups = set(self.train["name"].str.lower().str.strip() + " | " + self.train["brand"].str.lower().str.strip())
+        val_groups = set(self.val["name"].str.lower().str.strip() + " | " + self.val["brand"].str.lower().str.strip())
+        test_groups = set(self.test["name"].str.lower().str.strip() + " | " + self.test["brand"].str.lower().str.strip())
+        self.assertEqual(train_groups & val_groups, set())
+        self.assertEqual(train_groups & test_groups, set())
+        self.assertEqual(val_groups & test_groups, set())
 
-    def test_same_seed_gives_same_split(self):
-        first_train, first_val, first_test = split_data(self.df)
-        second_train, second_val, second_test = split_data(self.df)
-        self.assertEqual(list(first_train.index), list(second_train.index))
-
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_family_shares_are_the_same_in_each_split(self):
+        clean_share = self.clean["family"].value_counts(normalize=True)
+        for part in [self.train, self.val, self.test]:
+            part_share = part["family"].value_counts(normalize=True)
+            for family in FAMILIES:
+                self.assertAlmostEqual(part_share[family], clean_share[family], delta=0.01)

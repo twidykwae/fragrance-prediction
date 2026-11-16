@@ -3,6 +3,7 @@
 The dataset has no family column. Each perfume has a list of main accords.
 Parfumo sorts the list by strength, so the first accord is the main character.
 We use the first accord that has a family in the mapping below.
+The function that does this is derive_family in src/utils.py.
 
 The six families come from the project proposal.
 
@@ -41,6 +42,7 @@ Mapping decisions:
   accord in its list has a family.
 """
 
+# 1. The mapping: each family and the accords that belong to it
 FAMILY_TO_ACCORDS = {
     "floral": ["Floral", "Powdery"],
     "woody": ["Woody", "Earthy", "Leathery", "Smoky", "Chypre"],
@@ -50,33 +52,11 @@ FAMILY_TO_ACCORDS = {
     "green_aromatic": ["Green", "Fougère"],
 }
 
-FAMILIES = list(FAMILY_TO_ACCORDS.keys())
+# 2. The list of the six family names
+FAMILIES = list(FAMILY_TO_ACCORDS)
 
-# Accords that have no family on purpose.
-UNMAPPED_ACCORDS = ["Synthetic"]
-
-# Turn the table around: accord -> family.
+# 3. Turn the table around (accord -> family), because we look up by accord
 ACCORD_TO_FAMILY = {}
-for family, accords in FAMILY_TO_ACCORDS.items():
-    for accord in accords:
+for family in FAMILY_TO_ACCORDS:
+    for accord in FAMILY_TO_ACCORDS[family]:
         ACCORD_TO_FAMILY[accord] = family
-
-
-def split_accords(main_accords):
-    """Turn "Floral, Sweet" into ["Floral", "Sweet"]. Missing values give []."""
-    if not isinstance(main_accords, str):
-        return []
-    accords = []
-    for part in main_accords.split(","):
-        part = part.strip()
-        if part != "":
-            accords.append(part)
-    return accords
-
-
-def derive_family(main_accords):
-    """Return the family of the first accord that has one. Return None if none has."""
-    for accord in split_accords(main_accords):
-        if accord in ACCORD_TO_FAMILY:
-            return ACCORD_TO_FAMILY[accord]
-    return None
