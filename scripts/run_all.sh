@@ -11,3 +11,6 @@ python -m src.split
 
 # 3. Logistic Regression, tuned on val -> reports/logreg_val_results.csv + logreg_val.json
 python -m src.logreg
+
+# 4. kNN, tuned on val -> reports/knn_val_results.csv + knn_val.json
+python -m src.knn
