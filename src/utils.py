@@ -2,6 +2,7 @@
 
 from scipy.sparse import hstack
 from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import StratifiedGroupKFold
 
 from src.family_map import ACCORD_TO_FAMILY
 
@@ -85,3 +86,17 @@ def build_features(train, other, stages, min_count):
     X_train = hstack(train_blocks).tocsr()
     X_other = hstack(other_blocks).tocsr()
     return X_train, X_other, column_names
+
+
+def make_folds(train, seed):
+    """Split train into 5 folds for cross-validation. Return a list of (fit_rows, held_rows).
+
+    Each fold keeps the family shares (stratified). One group (same perfume or
+    identical notes, see src/split.py) is never in two folds, so no fold sees a copy.
+    All model scripts use the same seed, so they all get the same 5 folds.
+    """
+    splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
+    folds = []
+    for fit_rows, held_rows in splitter.split(train, train["family"], train["group"]):
+        folds.append((fit_rows, held_rows))
+    return folds

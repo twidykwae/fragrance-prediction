@@ -10,7 +10,7 @@ import unittest
 import pandas as pd
 
 from src.family_map import FAMILIES
-from src.utils import normalize_note, normalize_note_list
+from src.utils import make_folds, normalize_note, normalize_note_list
 
 
 class TestNormalizeNotes(unittest.TestCase):
@@ -120,6 +120,19 @@ class TestSplitFiles(unittest.TestCase):
         self.assertEqual(note_sets[0] & note_sets[1], set())
         self.assertEqual(note_sets[0] & note_sets[2], set())
         self.assertEqual(note_sets[1] & note_sets[2], set())
+
+    def test_cv_folds_keep_groups_apart(self):
+        # One group (same perfume or identical notes) must never be in two folds
+        folds = make_folds(self.train, 42)
+        self.assertEqual(len(folds), 5)
+        all_held = []
+        for fit_rows, held_rows in folds:
+            fit_groups = set(self.train["group"].iloc[fit_rows])
+            held_groups = set(self.train["group"].iloc[held_rows])
+            self.assertEqual(fit_groups & held_groups, set())
+            all_held.extend(held_rows)
+        # Every train row is held out exactly one time
+        self.assertEqual(sorted(all_held), list(range(len(self.train))))
 
     def test_family_shares_are_the_same_in_each_split(self):
         clean_share = self.clean["family"].value_counts(normalize=True)

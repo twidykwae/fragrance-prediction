@@ -45,7 +45,8 @@ train = df[df["group"].isin(train_g["group"])]
 val = df[df["group"].isin(val_g["group"])]
 test = df[df["group"].isin(test_g["group"])]
 
-# 5. Save and check
+# 5. Save and check. We keep the group column: the cross-validation inside train
+# needs it, so that one group never sits in two folds.
 for name, part in [("train", train), ("val", val), ("test", test)]:
-    part.drop(columns="group").to_csv(f"data/processed/{name}.csv", index=False)
+    part.to_csv(f"data/processed/{name}.csv", index=False)
     print(name, len(part), part["family"].value_counts(normalize=True).round(3).to_dict())
