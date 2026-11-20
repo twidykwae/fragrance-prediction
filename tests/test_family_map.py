@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.family_map import ACCORD_TO_FAMILY, FAMILIES
+from src.family_map import ACCORD_TO_FAMILY, FAMILIES, FOUR_FAMILIES, SIX_TO_FOUR
 from src.utils import derive_family
 
 # The 21 accords that occur in the Parfumo data.
@@ -37,6 +37,12 @@ class TestFamilyMap(unittest.TestCase):
 
     def test_synthetic_falls_back_to_the_next_accord(self):
         self.assertEqual(derive_family("Synthetic, Woody, Fresh"), "woody")
+
+    def test_every_family_has_one_of_the_four_edwards_families(self):
+        self.assertEqual(sorted(SIX_TO_FOUR), sorted(FAMILIES))
+        self.assertEqual(sorted(set(SIX_TO_FOUR.values())), sorted(FOUR_FAMILIES))
+        self.assertEqual(SIX_TO_FOUR["gourmand"], "oriental")
+        self.assertEqual(SIX_TO_FOUR["green_aromatic"], "fresh")
 
     def test_no_family_gives_none(self):
         self.assertIsNone(derive_family("Synthetic"))

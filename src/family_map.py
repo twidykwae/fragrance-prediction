@@ -40,6 +40,14 @@ Mapping decisions:
   It describes a material, not a scent direction. If Synthetic is first, we
   use the next accord that has a family. We drop the perfume only if no
   accord in its list has a family.
+
+Extra analysis: the four Michael Edwards families.
+The main target has six families. For a second analysis, we merge them into
+the four main families of the Michael Edwards Fragrance Wheel:
+- gourmand -> oriental. The wheel puts sweet and vanilla scents in "soft oriental".
+- green_aromatic -> fresh. The wheel lists green as a fresh subfamily.
+  Our class is mostly Green (see above).
+The other four families stay the same.
 """
 
 # 1. The mapping: each family and the accords that belong to it
@@ -60,3 +68,14 @@ ACCORD_TO_FAMILY = {}
 for family in FAMILY_TO_ACCORDS:
     for accord in FAMILY_TO_ACCORDS[family]:
         ACCORD_TO_FAMILY[accord] = family
+
+# 4. Extra analysis: six families -> four Michael Edwards families
+SIX_TO_FOUR = {
+    "floral": "floral",
+    "woody": "woody",
+    "fresh": "fresh",
+    "oriental": "oriental",
+    "gourmand": "oriental",
+    "green_aromatic": "fresh",
+}
+FOUR_FAMILIES = ["floral", "woody", "fresh", "oriental"]

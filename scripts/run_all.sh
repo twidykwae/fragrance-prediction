@@ -8,3 +8,6 @@ python -m src.clean
 
 # 2. Clean data -> train.csv, val.csv, test.csv
 python -m src.split
+
+# 3. Logistic Regression, tuned on val -> reports/logreg_val_results.csv + logreg_val.json
+python -m src.logreg
