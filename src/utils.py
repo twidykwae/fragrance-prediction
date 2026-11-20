@@ -1,4 +1,7 @@
-"""The few functions that more than one file uses (src/clean.py and tests/)."""
+"""The few functions that more than one file uses (src/ scripts and tests/)."""
+
+from scipy.sparse import hstack
+from sklearn.feature_extraction.text import CountVectorizer
 
 from src.family_map import ACCORD_TO_FAMILY
 
@@ -50,3 +53,35 @@ def normalize_note_list(notes):
         if note != "" and note not in cleaned:
             cleaned.append(note)
     return ", ".join(cleaned)
+
+
+def split_notes(notes):
+    """Turn "bergamot, lemon" into ["bergamot", "lemon"]. An empty cell gives []."""
+    if notes == "":
+        return []
+    return notes.split(", ")
+
+
+def build_features(train, other, stages, min_count):
+    """Make the 0/1 note columns. Return (X_train, X_other, column_names).
+
+    stages is a list such as ["top", "mid", "base"].
+    The columns come from the train set only, so val and test stay unseen.
+    A note gets a column only if at least min_count train perfumes have it.
+    """
+    train_blocks = []
+    other_blocks = []
+    column_names = []
+    for stage in stages:
+        # binary=True gives 1 or 0. min_df drops notes that are too rare.
+        vectorizer = CountVectorizer(analyzer=split_notes, binary=True, min_df=min_count)
+        # fit_transform learns the note list from train. transform only reuses it.
+        train_blocks.append(vectorizer.fit_transform(train[stage + "_notes"]))
+        other_blocks.append(vectorizer.transform(other[stage + "_notes"]))
+        # The stage prefix keeps "top_rose" and "base_rose" apart
+        for note in vectorizer.get_feature_names_out():
+            column_names.append(stage + "_" + note)
+    # Put the stages side by side. The result is sparse: it stores only the 1s.
+    X_train = hstack(train_blocks).tocsr()
+    X_other = hstack(other_blocks).tocsr()
+    return X_train, X_other, column_names
