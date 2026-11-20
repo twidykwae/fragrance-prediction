@@ -45,8 +45,31 @@ class TestCleanFile(unittest.TestCase):
         self.clean = pd.read_csv("data/processed/perfumes_clean.csv", keep_default_na=False)
 
     def test_columns(self):
-        expected = ["name", "brand", "url", "top_notes", "mid_notes", "base_notes", "family"]
+        expected = ["name", "brand", "concentration", "url", "top_notes", "mid_notes", "base_notes", "family", "label_conflict"]
         self.assertEqual(list(self.clean.columns), expected)
+
+    def test_rule_b_one_row_per_perfume_notes_and_family(self):
+        # Concentrations of one perfume with the same notes and family are one row
+        columns = ["name", "brand", "top_notes", "mid_notes", "base_notes", "family"]
+        self.assertEqual(self.clean.duplicated(columns).sum(), 0)
+
+    def test_name_has_no_concentration_at_the_end(self):
+        # "Glicine Acca Kappa 2004 Eau de Parfum" must be stored as "Glicine"
+        names_with_suffix = 0
+        for name, concentrations in zip(self.clean["name"], self.clean["concentration"]):
+            for concentration in concentrations.split("; "):
+                if concentration != "" and name.endswith(" " + concentration):
+                    names_with_suffix += 1
+        # One perfume really has its concentration in its name
+        self.assertLessEqual(names_with_suffix, 1)
+
+    def test_rule_d_conflicts_are_flagged_and_kept(self):
+        notes = self.clean["top_notes"] + " # " + self.clean["mid_notes"] + " # " + self.clean["base_notes"]
+        families_per_notes = notes.map(self.clean.groupby(notes)["family"].nunique())
+        expected_flag = (families_per_notes > 1).astype(int)
+        self.assertTrue((self.clean["label_conflict"] == expected_flag).all())
+        conflicts = pd.read_csv("data/processed/label_conflicts.csv", keep_default_na=False)
+        self.assertEqual(len(conflicts), self.clean["label_conflict"].sum())
 
     def test_no_header_rows_and_no_duplicate_urls(self):
         self.assertEqual((self.clean["name"] == "Name").sum(), 0)
@@ -88,6 +111,15 @@ class TestSplitFiles(unittest.TestCase):
         self.assertEqual(train_groups & val_groups, set())
         self.assertEqual(train_groups & test_groups, set())
         self.assertEqual(val_groups & test_groups, set())
+
+    def test_identical_notes_stay_together(self):
+        # A flanker that copies a note list must not be in train and test at the same time
+        note_sets = []
+        for part in [self.train, self.val, self.test]:
+            note_sets.append(set(part["top_notes"] + " # " + part["mid_notes"] + " # " + part["base_notes"]))
+        self.assertEqual(note_sets[0] & note_sets[1], set())
+        self.assertEqual(note_sets[0] & note_sets[2], set())
+        self.assertEqual(note_sets[1] & note_sets[2], set())
 
     def test_family_shares_are_the_same_in_each_split(self):
         clean_share = self.clean["family"].value_counts(normalize=True)
