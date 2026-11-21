@@ -24,6 +24,7 @@ The test set is not used here.
 import json
 import os
 
+import matplotlib
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -33,6 +34,9 @@ from sklearn.neural_network import MLPClassifier
 
 from src.family_map import SIX_TO_FOUR
 from src.utils import build_features
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 SEED = 42
 STAGES = ["top", "mid", "base"]
@@ -230,3 +234,30 @@ for family_set in FAMILY_SETS:
 os.makedirs("reports", exist_ok=True)
 results.to_csv("reports/topk_results.csv", index=False)
 per_family.to_csv("reports/topk_per_family.csv", index=False)
+
+# 12. Chart: train vs val for each model, as score and as error (six families).
+# kNN train is not a fair score: a train perfume is its own nearest neighbor.
+os.makedirs("reports/figures", exist_ok=True)
+six = results[results["family_set"] == "six"]
+x = np.arange(len(six))
+figure, axes = plt.subplots(1, 2, figsize=(11, 4))
+for axis, score_or_error in zip(axes, ["score", "error"]):
+    train_values = six["train_macro_f1"].to_numpy()
+    val_values = six["val_macro_f1"].to_numpy()
+    if score_or_error == "error":
+        train_values = 1 - train_values
+        val_values = 1 - val_values
+    axis.bar(x - 0.2, train_values, width=0.4, label="train")
+    axis.bar(x + 0.2, val_values, width=0.4, label="validation")
+    for position, train_value, val_value in zip(x, train_values, val_values):
+        axis.text(position - 0.2, train_value + 0.01, str(round(train_value, 2)), ha="center")
+        axis.text(position + 0.2, val_value + 0.01, str(round(val_value, 2)), ha="center")
+    axis.set_xticks(x)
+    axis.set_xticklabels(["LogReg", "kNN (train not fair)", "MLP"])
+    axis.set_ylim(0, 1)
+    axis.set_ylabel("macro-F1 " + score_or_error)
+    axis.set_title("Train vs validation macro-F1 " + score_or_error + " (six families)")
+    axis.legend()
+figure.tight_layout()
+figure.savefig("reports/figures/train_vs_val.png", dpi=120)
+plt.close(figure)

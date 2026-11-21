@@ -190,7 +190,7 @@ for figure_name, curves in [("validation_curves", ["logreg_C", "knn_k", "mlp_hid
             x = part["train_rows"]
         axis.plot(x, part["train_mean"], "o--", label="train")
         axis.fill_between(x, part["train_mean"] - part["train_std"], part["train_mean"] + part["train_std"], alpha=0.2)
-        axis.plot(x, part["cv_mean"], "o-", label="CV (held fold)")
+        axis.plot(x, part["cv_mean"], "o-", label="validation (held CV fold)")
         axis.fill_between(x, part["cv_mean"] - part["cv_std"], part["cv_mean"] + part["cv_std"], alpha=0.2)
         if log_x:
             axis.set_xscale("log")
