@@ -150,33 +150,35 @@ for model_name in MODELS:
         result["train_macro_f1"] = round(f1_score(train[target], train_pred, average="macro"), 4)
         result["val_macro_f1"] = round(f1_score(val[target], pred, average="macro"), 4)
 
-        # 7c. Top-2 macro-F1: an answer that is the first OR the second family counts as right.
-        # So the "true" family becomes the answer when it is in the first two, else the first family.
-        lenient_val = []
-        for answer, ranking in zip(pred, rankings):
-            if answer in ranking[:2]:
-                lenient_val.append(answer)
-            else:
-                lenient_val.append(ranking[0])
-        lenient_train = []
-        for answer, ranking in zip(train_pred, train_ranking[family_set]):
-            if answer in ranking[:2]:
-                lenient_train.append(answer)
-            else:
-                lenient_train.append(ranking[0])
-        result["train_top2_macro_f1"] = round(f1_score(lenient_train, train_pred, average="macro"), 4)
-        result["val_top2_macro_f1"] = round(f1_score(lenient_val, pred, average="macro"), 4)
-        # 7d. Chance for top-2 macro-F1: the same grading on the shuffled answers
-        chance_scores = []
-        for shuffled in shuffles:
-            lenient_chance = []
-            for answer, ranking in zip(shuffled, rankings):
-                if answer in ranking[:2]:
-                    lenient_chance.append(answer)
+        # 7c. Top-k macro-F1: an answer in the first k families counts as right.
+        # So the "true" family becomes the answer when it is in the first k, else the first family.
+        # For k = 1 this is the normal macro-F1.
+        for k in TOP_K:
+            lenient_val = []
+            for answer, ranking in zip(pred, rankings):
+                if answer in ranking[:k]:
+                    lenient_val.append(answer)
                 else:
-                    lenient_chance.append(ranking[0])
-            chance_scores.append(f1_score(lenient_chance, shuffled, average="macro"))
-        result["val_top2_macro_f1_chance"] = round(float(np.mean(chance_scores)), 4)
+                    lenient_val.append(ranking[0])
+            lenient_train = []
+            for answer, ranking in zip(train_pred, train_ranking[family_set]):
+                if answer in ranking[:k]:
+                    lenient_train.append(answer)
+                else:
+                    lenient_train.append(ranking[0])
+            result["train_top" + str(k) + "_macro_f1"] = round(f1_score(lenient_train, train_pred, average="macro"), 4)
+            result["val_top" + str(k) + "_macro_f1"] = round(f1_score(lenient_val, pred, average="macro"), 4)
+            # 7d. Chance for top-k macro-F1: the same grading on the shuffled answers
+            chance_scores = []
+            for shuffled in shuffles:
+                lenient_chance = []
+                for answer, ranking in zip(shuffled, rankings):
+                    if answer in ranking[:k]:
+                        lenient_chance.append(answer)
+                    else:
+                        lenient_chance.append(ranking[0])
+                chance_scores.append(f1_score(lenient_chance, shuffled, average="macro"))
+            result["val_top" + str(k) + "_macro_f1_chance"] = round(float(np.mean(chance_scores)), 4)
 
         # 8. Of the wrong answers, how many are the second family? (near-misses)
         wrong = 0
@@ -224,8 +226,10 @@ for family_set in FAMILY_SETS:
         print(line)
     print("\nMacro-F1, train vs val:")
     print(part[["model", "train_macro_f1", "val_macro_f1"]].to_string(index=False))
-    print("\nTop-2 macro-F1 (first or second family counts as right), train vs val vs chance:")
-    print(part[["model", "train_top2_macro_f1", "val_top2_macro_f1", "val_top2_macro_f1_chance"]].to_string(index=False))
+    for k in [2, 3]:
+        name = "top" + str(k) + "_macro_f1"
+        print("\nTop-" + str(k) + " macro-F1 (an answer in the first " + str(k) + " families is right), train vs val vs chance:")
+        print(part[["model", "train_" + name, "val_" + name, "val_" + name + "_chance"]].to_string(index=False))
     print("\nPer true family (top-1 vs top-2):")
     part = per_family[per_family["family_set"] == family_set]
     print(part.pivot(index="true_family", columns="model", values=["top1", "top2"]).to_string())
@@ -261,3 +265,50 @@ for axis, score_or_error in zip(axes, ["score", "error"]):
 figure.tight_layout()
 figure.savefig("reports/figures/train_vs_val.png", dpi=120)
 plt.close(figure)
+
+# 13. Charts: train vs val for top-1, top-2 and top-3, one panel per model (six families).
+# Top row = score, bottom row = error (1 - score). The black line is the chance score on val.
+# One chart for macro-F1 and one for the hit rate (share of answers that count as right).
+MODEL_TITLES = {"logreg": "LogReg", "knn": "kNN (train not fair)", "mlp": "MLP"}
+for metric, file_name, label in [("macro_f1", "topk_macro_f1.png", "macro-F1"),
+                                 ("hit", "topk_hit_rate.png", "hit rate")]:
+    figure, axes = plt.subplots(2, len(MODELS), figsize=(5 * len(MODELS), 8))
+    for column, model_name in enumerate(MODELS):
+        row = six[six["model"] == model_name].iloc[0]
+        train_scores = []
+        val_scores = []
+        chance_scores = []
+        for k in TOP_K:
+            if metric == "macro_f1":
+                train_scores.append(row["train_top" + str(k) + "_macro_f1"])
+                val_scores.append(row["val_top" + str(k) + "_macro_f1"])
+                chance_scores.append(row["val_top" + str(k) + "_macro_f1_chance"])
+            else:
+                train_scores.append(row["train_top" + str(k)])
+                val_scores.append(row["top" + str(k)])
+                chance_scores.append(row["top" + str(k) + "_chance"])
+        for line, score_or_error in enumerate(["score", "error"]):
+            axis = axes[line, column]
+            train_values = np.array(train_scores)
+            val_values = np.array(val_scores)
+            chance_values = np.array(chance_scores)
+            if score_or_error == "error":
+                train_values = 1 - train_values
+                val_values = 1 - val_values
+                chance_values = 1 - chance_values
+            x = np.arange(len(TOP_K))
+            axis.bar(x - 0.2, train_values, width=0.4, label="train")
+            axis.bar(x + 0.2, val_values, width=0.4, label="validation")
+            axis.hlines(chance_values, x + 0.0, x + 0.4, colors="black", label="chance (validation)")
+            for position, train_value, val_value in zip(x, train_values, val_values):
+                axis.text(position - 0.2, train_value + 0.01, str(round(train_value, 2)), ha="center")
+                axis.text(position + 0.2, val_value + 0.01, str(round(val_value, 2)), ha="center")
+            axis.set_xticks(x)
+            axis.set_xticklabels(["top-1", "top-2", "top-3"])
+            axis.set_ylim(0, 1.25)
+            axis.set_ylabel(label + " " + score_or_error)
+            axis.set_title(MODEL_TITLES[model_name] + ": " + label + " " + score_or_error)
+            axis.legend(loc="upper center", ncol=3, fontsize=8)
+    figure.tight_layout()
+    figure.savefig("reports/figures/" + file_name, dpi=120)
+    plt.close(figure)
