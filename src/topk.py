@@ -1,0 +1,169 @@
+"""Top-k check: are the mistakes near-misses? Run from the project root: python -m src.topk
+
+Most perfumes are a blend. 77% have accords from two or more families in their first two
+mapped accords. The target only keeps the first family. So a "wrong" answer can still be
+the second family of the perfume.
+
+What we do:
+1. Train each model again with its best setting from CV (reports/<model>_val.json).
+2. Predict VAL. The model still gives one family per perfume. Nothing new is learned.
+3. Grade the same answer three ways:
+   - top-1: the answer is the first family (this is the normal accuracy)
+   - top-2: the answer is the first or the second family of the perfume
+   - top-3: the answer is one of the first three families
+4. Compare each score with a chance score. For the chance score we shuffle the model's
+   answers between perfumes. This keeps how often the model says each family, but
+   removes the link to the notes. If the model beats chance by much more at top-2 than
+   at top-1, its mistakes are mostly near-misses.
+
+Top-3 is easy to pass by luck (3 of 6 families), so its chance score is high. Look at the gap.
+The family ranking comes from Main_Accords. It is used only to grade, never as a feature.
+The test set is not used here.
+"""
+
+import json
+import os
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neural_network import MLPClassifier
+
+from src.family_map import SIX_TO_FOUR
+from src.utils import build_features
+
+SEED = 42
+STAGES = ["top", "mid", "base"]
+MODELS = ["logreg", "knn", "mlp"]
+FAMILY_SETS = ["six", "four"]
+TOP_K = [1, 2, 3]
+
+# 1. Load the data. keep_default_na=False keeps an empty note stage as "".
+train = pd.read_csv("data/processed/train.csv", keep_default_na=False)
+val = pd.read_csv("data/processed/val.csv", keep_default_na=False)
+
+# 2. Make the target and the family ranking for each family set.
+# For "four", gourmand becomes oriental, so "oriental; gourmand" becomes only "oriental".
+train["family_six"] = train["family"]
+train["family_four"] = train["family"].map(SIX_TO_FOUR)
+val["family_six"] = val["family"]
+val["family_four"] = val["family"].map(SIX_TO_FOUR)
+val_ranking = {"six": [], "four": []}
+for ranking in val["family_ranking"]:
+    six = ranking.split("; ")
+    four = []
+    for family in six:
+        if SIX_TO_FOUR[family] not in four:
+            four.append(SIX_TO_FOUR[family])
+    val_ranking["six"].append(six)
+    val_ranking["four"].append(four)
+
+# 3. How many perfumes have a second family at all (top-2 cannot help the others)
+for family_set in FAMILY_SETS:
+    has_second = np.mean([len(ranking) >= 2 for ranking in val_ranking[family_set]])
+    print(family_set, "families: val perfumes with a second family:", round(has_second, 3))
+
+rows = []
+per_family_rows = []
+rng = np.random.default_rng(SEED)
+for model_name in MODELS:
+    with open("reports/" + model_name + "_val.json", encoding="utf-8") as in_file:
+        summary = json.load(in_file)
+    for family_set in FAMILY_SETS:
+        target = "family_" + family_set
+        best = summary[family_set]["best_setting"]
+        X_train, X_val, column_names = build_features(train, val, STAGES, int(best["min_count"]))
+
+        # 4. Build the model with its best setting from CV
+        if model_name == "logreg":
+            class_weight = None
+            if best["class_weight"] == "balanced":
+                class_weight = "balanced"
+            model = LogisticRegression(C=float(best["C"]), class_weight=class_weight, max_iter=3000,
+                                       random_state=SEED)
+        elif model_name == "knn":
+            if best["metric"] == "jaccard":
+                X_train = X_train.toarray().astype(bool)
+                X_val = X_val.toarray().astype(bool)
+            model = KNeighborsClassifier(n_neighbors=int(best["k"]), weights=best["weights"],
+                                         metric=best["metric"], algorithm="brute", n_jobs=-1)
+        else:
+            # The text "(128, 64)" is turned back into the numbers 128 and 64
+            hidden = []
+            for size in best["hidden"].strip("(),").split(","):
+                hidden.append(int(size))
+            model = MLPClassifier(hidden_layer_sizes=tuple(hidden), alpha=float(best["alpha"]),
+                                  early_stopping=True, max_iter=200, random_state=SEED)
+
+        # 5. Train on all of train and predict val
+        model.fit(X_train, train[target])
+        pred = model.predict(X_val)
+        rankings = val_ranking[family_set]
+
+        # 6. Chance answers: the same answers, shuffled between perfumes (100 times)
+        shuffles = []
+        for repeat in range(100):
+            shuffles.append(rng.permutation(pred))
+
+        # 7. Score each top-k level for the model and for chance
+        result = {"model": model_name, "family_set": family_set}
+        for k in TOP_K:
+            hits = []
+            for answer, ranking in zip(pred, rankings):
+                hits.append(answer in ranking[:k])
+            chance_scores = []
+            for shuffled in shuffles:
+                chance_hits = []
+                for answer, ranking in zip(shuffled, rankings):
+                    chance_hits.append(answer in ranking[:k])
+                chance_scores.append(np.mean(chance_hits))
+            result["top" + str(k)] = round(float(np.mean(hits)), 4)
+            result["top" + str(k) + "_chance"] = round(float(np.mean(chance_scores)), 4)
+            result["top" + str(k) + "_gain"] = round(result["top" + str(k)] - result["top" + str(k) + "_chance"], 4)
+
+        # 8. Of the wrong answers, how many are the second family? (near-misses)
+        wrong = 0
+        second = 0
+        for answer, ranking in zip(pred, rankings):
+            if answer != ranking[0]:
+                wrong += 1
+                if len(ranking) >= 2 and answer == ranking[1]:
+                    second += 1
+        result["wrong_answers"] = wrong
+        result["wrong_that_are_second_family"] = round(second / wrong, 4)
+        rows.append(result)
+
+        # 9. The same check for each true family, so that we see where the near-misses are
+        for family in sorted(set(val[target])):
+            top1 = []
+            top2 = []
+            for answer, ranking in zip(pred, rankings):
+                if ranking[0] == family:
+                    top1.append(answer == ranking[0])
+                    top2.append(answer in ranking[:2])
+            per_family_rows.append({
+                "model": model_name,
+                "family_set": family_set,
+                "true_family": family,
+                "perfumes": len(top1),
+                "top1": round(float(np.mean(top1)), 3),
+                "top2": round(float(np.mean(top2)), 3),
+            })
+        print("done:", model_name, family_set, flush=True)
+
+# 10. Print the results
+results = pd.DataFrame(rows)
+per_family = pd.DataFrame(per_family_rows)
+for family_set in FAMILY_SETS:
+    print("\n=== " + family_set + " families ===")
+    part = results[results["family_set"] == family_set].drop(columns="family_set")
+    print(part.to_string(index=False))
+    print("\nPer true family (top-1 vs top-2):")
+    part = per_family[per_family["family_set"] == family_set]
+    print(part.pivot(index="true_family", columns="model", values=["top1", "top2"]).to_string())
+
+# 11. Save the results, so that the report can use them
+os.makedirs("reports", exist_ok=True)
+results.to_csv("reports/topk_results.csv", index=False)
+per_family.to_csv("reports/topk_per_family.csv", index=False)

@@ -30,6 +30,18 @@ def derive_family(main_accords):
     return None
 
 
+def derive_family_ranking(main_accords):
+    """Return all families of the accords, in accord order, each one time. Example: "woody; gourmand"."""
+    if not isinstance(main_accords, str):
+        return ""
+    ranking = []
+    for accord in main_accords.split(","):
+        accord = accord.strip()
+        if accord in ACCORD_TO_FAMILY and ACCORD_TO_FAMILY[accord] not in ranking:
+            ranking.append(ACCORD_TO_FAMILY[accord])
+    return "; ".join(ranking)
+
+
 def normalize_note(note):
     """Clean one note name, so that one note has only one spelling."""
     note = note.lower()

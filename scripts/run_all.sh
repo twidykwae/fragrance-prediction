@@ -14,3 +14,6 @@ python -m src.split
 python -m src.logreg
 python -m src.knn
 python -m src.mlp
+
+# 6. Top-k check on val: are the mistakes near-misses (the second family)?
+python -m src.topk

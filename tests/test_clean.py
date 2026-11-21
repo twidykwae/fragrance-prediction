@@ -45,8 +45,14 @@ class TestCleanFile(unittest.TestCase):
         self.clean = pd.read_csv("data/processed/perfumes_clean.csv", keep_default_na=False)
 
     def test_columns(self):
-        expected = ["name", "brand", "concentration", "url", "top_notes", "mid_notes", "base_notes", "family", "label_conflict"]
+        expected = ["name", "brand", "concentration", "url", "top_notes", "mid_notes", "base_notes", "family",
+                    "family_ranking", "label_conflict"]
         self.assertEqual(list(self.clean.columns), expected)
+
+    def test_family_ranking_starts_with_the_family(self):
+        # The first family in the ranking is the target family
+        first = self.clean["family_ranking"].str.split("; ").str[0]
+        self.assertTrue((first == self.clean["family"]).all())
 
     def test_rule_b_one_row_per_perfume_notes_and_family(self):
         # Concentrations of one perfume with the same notes and family are one row
