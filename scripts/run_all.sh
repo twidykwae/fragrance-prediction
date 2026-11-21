@@ -23,3 +23,6 @@ python -m src.diagnose
 
 # 8. Bias-variance: validation curves and learning curves -> reports/figures/
 python -m src.bias_variance
+
+# 9. Training curves: train vs validation per epoch (MLP) and per train size (LogReg, kNN)
+python -m src.training_curves
