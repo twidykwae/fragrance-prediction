@@ -9,8 +9,8 @@ python -m src.clean
 # 2. Clean data -> train.csv, val.csv, test.csv
 python -m src.split
 
-# 3. Logistic Regression, tuned on val -> reports/logreg_val_results.csv + logreg_val.json
+# 3-5. The three models. Each one is tuned with 5-fold CV inside train, then scored on val.
+# Output: reports/<model>_cv_results.csv + reports/<model>_val.json
 python -m src.logreg
-
-# 4. kNN, tuned on val -> reports/knn_val_results.csv + knn_val.json
 python -m src.knn
+python -m src.mlp
