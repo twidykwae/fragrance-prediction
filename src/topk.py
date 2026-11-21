@@ -27,6 +27,7 @@ import os
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.neural_network import MLPClassifier
 
@@ -141,6 +142,10 @@ for model_name in MODELS:
                 hits.append(answer in ranking[:k])
             result["train_top" + str(k)] = round(float(np.mean(hits)), 4)
 
+        # 7b. Macro-F1 on train and val (every family counts the same)
+        result["train_macro_f1"] = round(f1_score(train[target], train_pred, average="macro"), 4)
+        result["val_macro_f1"] = round(f1_score(val[target], pred, average="macro"), 4)
+
         # 8. Of the wrong answers, how many are the second family? (near-misses)
         wrong = 0
         second = 0
@@ -185,6 +190,8 @@ for family_set in FAMILY_SETS:
             line += "  top" + str(k) + ": train " + str(round(1 - row["train_top" + str(k)], 3))
             line += " val " + str(round(1 - row["top" + str(k)], 3))
         print(line)
+    print("\nMacro-F1, train vs val:")
+    print(part[["model", "train_macro_f1", "val_macro_f1"]].to_string(index=False))
     print("\nPer true family (top-1 vs top-2):")
     part = per_family[per_family["family_set"] == family_set]
     print(part.pivot(index="true_family", columns="model", values=["top1", "top2"]).to_string())
