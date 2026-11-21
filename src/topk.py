@@ -146,6 +146,34 @@ for model_name in MODELS:
         result["train_macro_f1"] = round(f1_score(train[target], train_pred, average="macro"), 4)
         result["val_macro_f1"] = round(f1_score(val[target], pred, average="macro"), 4)
 
+        # 7c. Top-2 macro-F1: an answer that is the first OR the second family counts as right.
+        # So the "true" family becomes the answer when it is in the first two, else the first family.
+        lenient_val = []
+        for answer, ranking in zip(pred, rankings):
+            if answer in ranking[:2]:
+                lenient_val.append(answer)
+            else:
+                lenient_val.append(ranking[0])
+        lenient_train = []
+        for answer, ranking in zip(train_pred, train_ranking[family_set]):
+            if answer in ranking[:2]:
+                lenient_train.append(answer)
+            else:
+                lenient_train.append(ranking[0])
+        result["train_top2_macro_f1"] = round(f1_score(lenient_train, train_pred, average="macro"), 4)
+        result["val_top2_macro_f1"] = round(f1_score(lenient_val, pred, average="macro"), 4)
+        # 7d. Chance for top-2 macro-F1: the same grading on the shuffled answers
+        chance_scores = []
+        for shuffled in shuffles:
+            lenient_chance = []
+            for answer, ranking in zip(shuffled, rankings):
+                if answer in ranking[:2]:
+                    lenient_chance.append(answer)
+                else:
+                    lenient_chance.append(ranking[0])
+            chance_scores.append(f1_score(lenient_chance, shuffled, average="macro"))
+        result["val_top2_macro_f1_chance"] = round(float(np.mean(chance_scores)), 4)
+
         # 8. Of the wrong answers, how many are the second family? (near-misses)
         wrong = 0
         second = 0
@@ -192,6 +220,8 @@ for family_set in FAMILY_SETS:
         print(line)
     print("\nMacro-F1, train vs val:")
     print(part[["model", "train_macro_f1", "val_macro_f1"]].to_string(index=False))
+    print("\nTop-2 macro-F1 (first or second family counts as right), train vs val vs chance:")
+    print(part[["model", "train_top2_macro_f1", "val_top2_macro_f1", "val_top2_macro_f1_chance"]].to_string(index=False))
     print("\nPer true family (top-1 vs top-2):")
     part = per_family[per_family["family_set"] == family_set]
     print(part.pivot(index="true_family", columns="model", values=["top1", "top2"]).to_string())

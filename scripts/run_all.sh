@@ -20,3 +20,6 @@ python -m src.topk
 
 # 7. Diagnosis: why is macro-F1 low? (label consistency, blends, learned notes)
 python -m src.diagnose
+
+# 8. Bias-variance: validation curves and learning curves -> reports/figures/
+python -m src.bias_variance
