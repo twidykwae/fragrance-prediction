@@ -58,6 +58,16 @@ for ranking in val["family_ranking"]:
             four.append(SIX_TO_FOUR[family])
     val_ranking["six"].append(six)
     val_ranking["four"].append(four)
+# 2a. The same rankings for train, so that we can compare train and val (overfitting check)
+train_ranking = {"six": [], "four": []}
+for ranking in train["family_ranking"]:
+    six = ranking.split("; ")
+    four = []
+    for family in six:
+        if SIX_TO_FOUR[family] not in four:
+            four.append(SIX_TO_FOUR[family])
+    train_ranking["six"].append(six)
+    train_ranking["four"].append(four)
 
 # 3. How many perfumes have a second family at all (top-2 cannot help the others)
 for family_set in FAMILY_SETS:
@@ -122,6 +132,15 @@ for model_name in MODELS:
             result["top" + str(k) + "_chance"] = round(float(np.mean(chance_scores)), 4)
             result["top" + str(k) + "_gain"] = round(result["top" + str(k)] - result["top" + str(k) + "_chance"], 4)
 
+        # 7a. The same top-k hit rates on TRAIN. A big gap to val means overfitting.
+        # Error = 1 - hit rate.
+        train_pred = model.predict(X_train)
+        for k in TOP_K:
+            hits = []
+            for answer, ranking in zip(train_pred, train_ranking[family_set]):
+                hits.append(answer in ranking[:k])
+            result["train_top" + str(k)] = round(float(np.mean(hits)), 4)
+
         # 8. Of the wrong answers, how many are the second family? (near-misses)
         wrong = 0
         second = 0
@@ -159,6 +178,13 @@ for family_set in FAMILY_SETS:
     print("\n=== " + family_set + " families ===")
     part = results[results["family_set"] == family_set].drop(columns="family_set")
     print(part.to_string(index=False))
+    print("\nError (1 - hit rate), train vs val:")
+    for index, row in part.iterrows():
+        line = row["model"]
+        for k in TOP_K:
+            line += "  top" + str(k) + ": train " + str(round(1 - row["train_top" + str(k)], 3))
+            line += " val " + str(round(1 - row["top" + str(k)], 3))
+        print(line)
     print("\nPer true family (top-1 vs top-2):")
     part = per_family[per_family["family_set"] == family_set]
     print(part.pivot(index="true_family", columns="model", values=["top1", "top2"]).to_string())
