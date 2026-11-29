@@ -1,7 +1,8 @@
 """The few functions that more than one file uses (src/ scripts and tests/)."""
 
-from scipy.sparse import hstack
+import pandas as pd
 from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedGroupKFold
 
 from src.family_map import ACCORD_TO_FAMILY
@@ -75,29 +76,46 @@ def split_notes(notes):
     return notes.split(", ")
 
 
-def build_features(train, other, stages, min_count):
-    """Make the 0/1 note columns. Return (X_train, X_other, column_names).
+def stage_notes(df, stages):
+    """Put the notes of the chosen stages in one list, with the stage in front of each note.
 
-    stages is a list such as ["top", "mid", "base"].
-    The columns come from the train set only, so val and test stay unseen.
-    A note gets a column only if at least min_count train perfumes have it.
+    Example: top "bergamot", mid "rose" -> "top_bergamot, mid_rose".
+    The prefix keeps "top_rose" and "base_rose" apart, so each stage keeps its own columns.
     """
-    train_blocks = []
-    other_blocks = []
-    column_names = []
-    for stage in stages:
-        # binary=True gives 1 or 0. min_df drops notes that are too rare.
-        vectorizer = CountVectorizer(analyzer=split_notes, binary=True, min_df=min_count)
-        # fit_transform learns the note list from train. transform only reuses it.
-        train_blocks.append(vectorizer.fit_transform(train[stage + "_notes"]))
-        other_blocks.append(vectorizer.transform(other[stage + "_notes"]))
-        # The stage prefix keeps "top_rose" and "base_rose" apart
-        for note in vectorizer.get_feature_names_out():
-            column_names.append(stage + "_" + note)
-    # Put the stages side by side. The result is sparse: it stores only the 1s.
-    X_train = hstack(train_blocks).tocsr()
-    X_other = hstack(other_blocks).tocsr()
-    return X_train, X_other, column_names
+    joined = []
+    for index in range(len(df)):
+        notes = []
+        for stage in stages:
+            for note in split_notes(df[stage + "_notes"].iloc[index]):
+                notes.append(stage + "_" + note)
+        joined.append(", ".join(notes))
+    return joined
+
+
+def make_note_counter(min_count):
+    """Make the tool that turns the note list into 0/1 columns (one column per note).
+
+    It learns its note list in fit(), so inside a Pipeline it only sees train rows.
+    binary=True gives 1 or 0. A note gets a column only if min_count perfumes have it.
+    """
+    return CountVectorizer(analyzer=split_notes, binary=True, min_df=min_count)
+
+
+def score_on_val(true_families, pred, labels):
+    """Print the val scores and the per-family table. Return the scores as a dict."""
+    scores = {
+        "val_macro_f1": round(f1_score(true_families, pred, average="macro"), 4),
+        "val_accuracy": round(accuracy_score(true_families, pred), 4),
+    }
+    print("Val:", scores)
+    # Per-family results, so that small families are visible
+    print(classification_report(true_families, pred, labels=labels, digits=3))
+    matrix = confusion_matrix(true_families, pred, labels=labels)
+    print("Confusion matrix (rows = true family, columns = predicted family):")
+    print(pd.DataFrame(matrix, index=labels, columns=labels))
+    scores["per_family"] = classification_report(true_families, pred, labels=labels, output_dict=True)
+    scores["confusion_matrix"] = matrix.tolist()
+    return scores
 
 
 def make_folds(train, seed):

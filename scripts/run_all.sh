@@ -9,23 +9,14 @@ python -m src.clean
 # 2. Clean data -> train.csv, val.csv, test.csv
 python -m src.split
 
-# 3-5. The three models. Each one is tuned with 5-fold CV inside train, then scored on val.
-# Output: reports/<model>_cv_results.csv + reports/<model>_val.json
+# 3. Experiment 1 + 3: tune the three models with 5-fold CV inside train, score on val.
+# Output: reports/<model>_cv_four.csv + reports/<model>_val_four.json
 python -m src.logreg
 python -m src.knn
 python -m src.mlp
 
-# 6. Top-k check on val: are the mistakes near-misses (the second family)?
-python -m src.topk
-
-# 7. Diagnosis: why is macro-F1 low? (label consistency, blends, learned notes)
-python -m src.diagnose
-
-# 8. Bias-variance: validation curves and learning curves -> reports/figures/
-python -m src.bias_variance
-
-# 9. Training curves: train vs validation per epoch (MLP) and per train size (LogReg, kNN)
-python -m src.training_curves
-
-# 10. Experiment 2: which note stage (top / mid / base) predicts the family best
+# 4. Experiment 2: which note stage (top / mid / base) predicts the family best
 python -m src.stages
+
+# 5. Experiment 4: learning curves (does more data help?)
+python -m src.learning_curves

@@ -4,7 +4,7 @@ import unittest
 
 import pandas as pd
 
-from src.utils import build_features, split_notes
+from src.utils import make_note_counter, split_notes, stage_notes
 
 TRAIN = pd.DataFrame({
     "top_notes": ["bergamot, lemon", "bergamot", "", "rose"],
@@ -23,27 +23,33 @@ class TestFeatures(unittest.TestCase):
         self.assertEqual(split_notes("bergamot, lemon"), ["bergamot", "lemon"])
         self.assertEqual(split_notes(""), [])
 
-    def test_columns_have_a_stage_prefix(self):
-        X_train, X_val, names = build_features(TRAIN, VAL, ["top", "base"], 1)
-        expected = ["top_bergamot", "top_lemon", "top_rose", "base_musk", "base_vanilla"]
-        self.assertEqual(names, expected)
+    def test_stage_notes_adds_the_stage(self):
+        joined = stage_notes(TRAIN, ["top", "base"])
+        self.assertEqual(joined[0], "top_bergamot, top_lemon, base_musk")
+        # An empty top stage adds nothing
+        self.assertEqual(joined[2], "base_musk, base_vanilla")
 
     def test_values_are_zero_or_one(self):
-        X_train, X_val, names = build_features(TRAIN, VAL, ["top", "mid", "base"], 1)
-        self.assertEqual(X_train.shape, (4, len(names)))
+        counter = make_note_counter(1)
+        X_train = counter.fit_transform(stage_notes(TRAIN, ["top", "mid", "base"]))
         self.assertEqual(X_train.max(), 1)
         # The first perfume has 4 notes: bergamot, lemon, rose, musk
         self.assertEqual(X_train[0].sum(), 4)
 
     def test_columns_come_from_train_only(self):
-        X_train, X_val, names = build_features(TRAIN, VAL, ["top", "mid", "base"], 1)
+        counter = make_note_counter(1)
+        counter.fit(stage_notes(TRAIN, ["top", "mid", "base"]))
+        names = list(counter.get_feature_names_out())
         # mango and oud are only in val, so they get no column
         self.assertNotIn("top_mango", names)
         self.assertNotIn("base_oud", names)
         # The val perfume keeps only its known notes: top bergamot and mid rose
+        X_val = counter.transform(stage_notes(VAL, ["top", "mid", "base"]))
         self.assertEqual(X_val[0].sum(), 2)
 
     def test_rare_notes_are_dropped(self):
-        X_train, X_val, names = build_features(TRAIN, VAL, ["top", "mid", "base"], 2)
+        counter = make_note_counter(2)
+        counter.fit(stage_notes(TRAIN, ["top", "mid", "base"]))
         # Only notes in 2 or more train perfumes stay
-        self.assertEqual(names, ["top_bergamot", "mid_rose", "base_musk"])
+        names = list(counter.get_feature_names_out())
+        self.assertEqual(names, ["base_musk", "mid_rose", "top_bergamot"])
