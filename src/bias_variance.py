@@ -1,6 +1,7 @@
 """Bias-variance analysis. Run from the project root: python -m src.bias_variance
 
-Two kinds of curves, both with the same grouped 5 folds inside TRAIN (six families):
+Two kinds of curves, both with the same grouped 5 folds inside TRAIN.
+FAMILY_SET picks the target: "four" (main, Michael Edwards wheel) or "six" (finer split).
 
 1. Validation curves: change ONE complexity setting, keep the rest at the best CV setting.
    - LogReg: C (small C = simple model)
@@ -31,7 +32,7 @@ from sklearn.metrics import f1_score
 from sklearn.neighbors import NearestNeighbors
 from sklearn.neural_network import MLPClassifier
 
-from src.family_map import FAMILIES
+from src.family_map import FAMILIES, FOUR_FAMILIES, SIX_TO_FOUR
 from src.utils import build_features, make_folds
 
 matplotlib.use("Agg")
@@ -42,29 +43,50 @@ warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
 SEED = 42
 STAGES = ["top", "mid", "base"]
+# The main target is the four Michael Edwards families. Set "six" for the finer split.
+FAMILY_SET = "four"
 
-# 1. The curves. Each point is (curve name, model, setting name, setting value, min_count, fraction).
-# The best CV settings: LogReg C 0.1 balanced min_count 1; kNN jaccard k 21 min_count 20;
-# MLP (128,) alpha 0.1 min_count 1 with early stopping.
+# 1. The best CV setting of each model for this target (from src/logreg.py, src/knn.py, src/mlp.py).
+# Six-family results keep the old file names. Four-family files end in "_four".
+if FAMILY_SET == "four":
+    LABELS = FOUR_FAMILIES
+    KNN_MIN_COUNT = 10
+    MLP_MIN_COUNT = 5
+    MLP_HIDDEN = 64
+    MLP_ALPHA = 0.01
+    SUFFIX = "_four"
+else:
+    LABELS = FAMILIES
+    KNN_MIN_COUNT = 20
+    MLP_MIN_COUNT = 1
+    MLP_HIDDEN = 128
+    MLP_ALPHA = 0.1
+    SUFFIX = ""
+
+# 1b. The curves. Each point is (curve name, model, setting name, setting value, min_count, fraction).
+# The other settings stay at the best CV setting. LogReg is C 0.1, balanced, min_count 1 for both targets.
 POINTS = []
 for C in [0.001, 0.01, 0.1, 1, 10, 100]:
     POINTS.append(("logreg_C", "logreg", "C", C, 1, 1.0))
 for k in [1, 5, 21, 81, 201]:
-    POINTS.append(("knn_k", "knn", "k", k, 20, 1.0))
+    POINTS.append(("knn_k", "knn", "k", k, KNN_MIN_COUNT, 1.0))
 for hidden in [8, 32, 128, 512]:
-    POINTS.append(("mlp_hidden", "mlp", "hidden", hidden, 1, 1.0))
+    POINTS.append(("mlp_hidden", "mlp", "hidden", hidden, MLP_MIN_COUNT, 1.0))
 for alpha in [10, 1, 0.1, 0.01, 0.0001]:
-    POINTS.append(("mlp_alpha", "mlp", "alpha", alpha, 1, 1.0))
+    POINTS.append(("mlp_alpha", "mlp", "alpha", alpha, MLP_MIN_COUNT, 1.0))
 for epochs in [2, 5, 10, 20, 50]:
-    POINTS.append(("mlp_epochs", "mlp", "epochs", epochs, 1, 1.0))
+    POINTS.append(("mlp_epochs", "mlp", "epochs", epochs, MLP_MIN_COUNT, 1.0))
 for fraction in [0.1, 0.25, 0.5, 0.75, 1.0]:
     POINTS.append(("learning_logreg", "logreg", "fraction", fraction, 1, fraction))
-    POINTS.append(("learning_knn", "knn", "fraction", fraction, 20, fraction))
-    POINTS.append(("learning_mlp", "mlp", "fraction", fraction, 1, fraction))
+    POINTS.append(("learning_knn", "knn", "fraction", fraction, KNN_MIN_COUNT, fraction))
+    POINTS.append(("learning_mlp", "mlp", "fraction", fraction, MLP_MIN_COUNT, fraction))
 
 # 2. Load train and make the same 5 folds as the model scripts
 train = pd.read_csv("data/processed/train.csv", keep_default_na=False)
 folds = make_folds(train, SEED)
+# Change the target AFTER the folds, so the folds are the same as in tuning
+if FAMILY_SET == "four":
+    train["family"] = train["family"].map(SIX_TO_FOUR)
 
 records = []
 for fold_number, (fit_rows, held_rows) in enumerate(folds):
@@ -97,8 +119,8 @@ for fold_number, (fit_rows, held_rows) in enumerate(folds):
             fit_pred = model.predict(X_fit)
             held_pred = model.predict(X_held)
         elif model_name == "mlp":
-            hidden = 128
-            alpha = 0.1
+            hidden = MLP_HIDDEN
+            alpha = MLP_ALPHA
             early_stopping = True
             max_iter = 200
             if setting == "hidden":
@@ -131,10 +153,10 @@ for fold_number, (fit_rows, held_rows) in enumerate(folds):
             predictions = []
             for neighbors in [fit_neighbors, held_neighbors]:
                 neighbor_families = fit_true[neighbors[:, :k]]
-                votes = np.zeros((len(neighbors), len(FAMILIES)))
-                for column, family in enumerate(FAMILIES):
+                votes = np.zeros((len(neighbors), len(LABELS)))
+                for column, family in enumerate(LABELS):
                     votes[:, column] = (neighbor_families == family).sum(axis=1)
-                predictions.append(np.array(FAMILIES)[votes.argmax(axis=1)])
+                predictions.append(np.array(LABELS)[votes.argmax(axis=1)])
             fit_pred = predictions[0]
             held_pred = predictions[1]
 
@@ -162,7 +184,7 @@ summary = records.groupby(["curve", "model", "setting", "value"]).agg(
 ).reset_index()
 summary["gap"] = summary["train_mean"] - summary["cv_mean"]
 os.makedirs("reports/figures", exist_ok=True)
-summary.to_csv("reports/bias_variance.csv", index=False)
+summary.to_csv("reports/bias_variance" + SUFFIX + ".csv", index=False)
 for curve in summary["curve"].unique():
     print("\n=== " + curve + " ===")
     part = summary[summary["curve"] == curve]
@@ -196,9 +218,9 @@ for figure_name, curves in [("validation_curves", ["logreg_C", "knn_k", "mlp_hid
             axis.set_xscale("log")
         axis.set_title(title)
         axis.set_xlabel(x_label)
-        axis.set_ylabel("macro-F1 (six families)")
+        axis.set_ylabel("macro-F1 (" + FAMILY_SET + " families)")
         axis.set_ylim(0, 1)
         axis.legend()
     figure.tight_layout()
-    figure.savefig("reports/figures/" + figure_name + ".png", dpi=120)
+    figure.savefig("reports/figures/" + figure_name + SUFFIX + ".png", dpi=120)
     plt.close(figure)

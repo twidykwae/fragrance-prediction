@@ -1,0 +1,35 @@
+step: diagnose  node: cse21507  cpus: 4
+python 3.14.4 pandas 3.0.6 sklearn 1.9.1
+val macro-F1 0.413 accuracy 0.448
+
+1. Similarity to the closest train perfume (Jaccard of the notes)
+            perfumes  neighbor_has_same_family  logreg_correct
+similarity                                                    
+[0.0, 0.3)       717                     0.329           0.446
+[0.3, 0.5)      1646                     0.325           0.437
+[0.5, 0.7)       401                     0.377           0.426
+[0.7, 0.9)       198                     0.793           0.530
+[0.9, 1.0)       106                     0.830           0.557
+
+2. Number of notes -> LogReg accuracy
+           size   mean
+notes                 
+[0, 4)       81  0.580
+[4, 7)      393  0.481
+[7, 10)    1143  0.451
+[10, 15)   1105  0.426
+[15, 100)   346  0.439
+
+3. Pure perfumes vs blends (share pure: 0.234 )
+pure perfumes 719 accuracy 0.615 macro-F1 0.506
+blend perfumes 2349 accuracy 0.397 macro-F1 0.37
+
+4. Strongest notes for each family (LogReg weights)
+floral          mid_damask rose, mid_peony, mid_rosa centifolia, mid_turkish rose, mid_tuberose, mid_turkish rose absolute, mid_jasmine sambac absolute, mid_tiaré
+fresh           mid_aquatic notes, top_marine notes, base_driftwood, top_pear, top_mango, top_passion fruit, mid_marine notes, top_watermelon
+gourmand        mid_vanilla, base_bourbon vanilla, base_vanilla, top_almond, base_caramel, base_praliné, top_vanilla, mid_honey
+green_aromatic  mid_green tea, mid_green notes, mid_cannabis, base_green notes, top_green notes, top_spearmint, top_basil, base_haitian vetiver
+oriental        top_thyme, base_oud, mid_cinnamon, mid_clove, top_aniseed, mid_pimento, base_civet, top_saffron
+woody           mid_oud, mid_virginia cedar, top_cedarwood, mid_leather, mid_gaiac wood, base_oud, base_indian oud, top_patchouli
+
+5. Val notes not seen in train: 0.016

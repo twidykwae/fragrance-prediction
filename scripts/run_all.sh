@@ -26,3 +26,6 @@ python -m src.bias_variance
 
 # 9. Training curves: train vs validation per epoch (MLP) and per train size (LogReg, kNN)
 python -m src.training_curves
+
+# 10. Experiment 2: which note stage (top / mid / base) predicts the family best
+python -m src.stages

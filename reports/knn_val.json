@@ -1,0 +1,214 @@
+{
+  "six": {
+    "best_setting": {
+      "family_set": "six",
+      "min_count": 20,
+      "metric": "jaccard",
+      "k": 21,
+      "weights": "distance",
+      "cv_macro_f1_mean": 0.3577955702783613,
+      "cv_macro_f1_std": 0.011230453022297584
+    },
+    "val": {
+      "val_macro_f1": 0.3593,
+      "val_macro_f1_no_conflict": 0.366,
+      "val_accuracy": 0.4511
+    },
+    "per_class": {
+      "floral": {
+        "precision": 0.4509001636661211,
+        "recall": 0.681930693069307,
+        "f1-score": 0.5428571428571428,
+        "support": 808.0
+      },
+      "woody": {
+        "precision": 0.38095238095238093,
+        "recall": 0.18497109826589594,
+        "f1-score": 0.2490272373540856,
+        "support": 346.0
+      },
+      "fresh": {
+        "precision": 0.4619140625,
+        "recall": 0.5705669481302774,
+        "f1-score": 0.5105234754452239,
+        "support": 829.0
+      },
+      "oriental": {
+        "precision": 0.4415204678362573,
+        "recall": 0.3205944798301486,
+        "f1-score": 0.3714637146371464,
+        "support": 471.0
+      },
+      "gourmand": {
+        "precision": 0.46366782006920415,
+        "recall": 0.2925764192139738,
+        "f1-score": 0.35876840696117807,
+        "support": 458.0
+      },
+      "green_aromatic": {
+        "precision": 0.4782608695652174,
+        "recall": 0.07051282051282051,
+        "f1-score": 0.12290502793296089,
+        "support": 156.0
+      },
+      "accuracy": 0.4511082138200782,
+      "macro avg": {
+        "precision": 0.4462026274315301,
+        "recall": 0.3535254098370706,
+        "f1-score": 0.35925750086462305,
+        "support": 3068.0
+      },
+      "weighted avg": {
+        "precision": 0.44784495158376675,
+        "recall": 0.4511082138200782,
+        "f1-score": 0.42583588039016723,
+        "support": 3068.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        551,
+        12,
+        159,
+        29,
+        53,
+        4
+      ],
+      [
+        93,
+        64,
+        92,
+        73,
+        24,
+        0
+      ],
+      [
+        241,
+        28,
+        473,
+        37,
+        48,
+        2
+      ],
+      [
+        131,
+        41,
+        116,
+        151,
+        26,
+        6
+      ],
+      [
+        172,
+        15,
+        96,
+        41,
+        134,
+        0
+      ],
+      [
+        34,
+        8,
+        88,
+        11,
+        4,
+        11
+      ]
+    ],
+    "labels": [
+      "floral",
+      "woody",
+      "fresh",
+      "oriental",
+      "gourmand",
+      "green_aromatic"
+    ]
+  },
+  "four": {
+    "best_setting": {
+      "family_set": "four",
+      "min_count": 10,
+      "metric": "jaccard",
+      "k": 21,
+      "weights": "distance",
+      "cv_macro_f1_mean": 0.4606005416318196,
+      "cv_macro_f1_std": 0.00818533630367701
+    },
+    "val": {
+      "val_macro_f1": 0.4506,
+      "val_macro_f1_no_conflict": 0.4544,
+      "val_accuracy": 0.5117
+    },
+    "per_class": {
+      "floral": {
+        "precision": 0.4848790322580645,
+        "recall": 0.5952970297029703,
+        "f1-score": 0.5344444444444445,
+        "support": 808.0
+      },
+      "woody": {
+        "precision": 0.4731182795698925,
+        "recall": 0.12716763005780346,
+        "f1-score": 0.20045558086560364,
+        "support": 346.0
+      },
+      "fresh": {
+        "precision": 0.5508317929759704,
+        "recall": 0.6050761421319797,
+        "f1-score": 0.5766811804547654,
+        "support": 985.0
+      },
+      "oriental": {
+        "precision": 0.4983351831298557,
+        "recall": 0.48331539289558667,
+        "f1-score": 0.4907103825136612,
+        "support": 929.0
+      },
+      "accuracy": 0.5117340286831812,
+      "macro avg": {
+        "precision": 0.5017910719834457,
+        "recall": 0.45271404869708504,
+        "f1-score": 0.45057289706961867,
+        "support": 3068.0
+      },
+      "weighted avg": {
+        "precision": 0.5088017874852235,
+        "recall": 0.5117340286831812,
+        "f1-score": 0.4970957138832285,
+        "support": 3068.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        481,
+        5,
+        167,
+        155
+      ],
+      [
+        67,
+        44,
+        94,
+        141
+      ],
+      [
+        219,
+        14,
+        596,
+        156
+      ],
+      [
+        225,
+        30,
+        225,
+        449
+      ]
+    ],
+    "labels": [
+      "floral",
+      "woody",
+      "fresh",
+      "oriental"
+    ]
+  }
+}

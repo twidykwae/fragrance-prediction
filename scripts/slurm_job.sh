@@ -6,7 +6,7 @@
 #SBATCH --mem=16G
 #SBATCH --output=%x_%j.out
 # One step of the pipeline on the Slurm cluster. Submit from the project root.
-# The step is the first argument: prep, logreg, knn or mlp.
+# The step is the first argument: prep, logreg, knn, mlp, stages, ...
 #   sbatch --job-name=prep scripts/slurm_job.sh prep
 #   sbatch --job-name=knn scripts/slurm_job.sh knn
 # On shard_batch, do not add --gres or --gpus. The job is rejected if you do.

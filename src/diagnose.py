@@ -9,6 +9,7 @@ Five checks on VAL, with the best LogReg setting (min_count 1, C 0.1, balanced):
 4. What the model learned: the notes with the biggest weight for each family.
 5. Unseen notes: how many val notes never occur in train?
 Main_Accords is used here only to sort perfumes into "pure" and "blend". It is not a feature.
+FAMILY_SET picks the target: "four" (main, Michael Edwards wheel) or "six" (finer split).
 The test set is not used here.
 """
 
@@ -20,15 +21,24 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
 from sklearn.neighbors import NearestNeighbors
 
-from src.family_map import ACCORD_TO_FAMILY
+from src.family_map import ACCORD_TO_FAMILY, SIX_TO_FOUR
 from src.utils import build_features
 
 SEED = 42
 STAGES = ["top", "mid", "base"]
+# The main target is the four Michael Edwards families. Set "six" for the finer split.
+# The best LogReg setting is the same for both targets.
+FAMILY_SET = "four"
+SUFFIX = "_four"
+if FAMILY_SET == "six":
+    SUFFIX = ""
 
 # 1. Load the data and fit the best LogReg on train
 train = pd.read_csv("data/processed/train.csv", keep_default_na=False)
 val = pd.read_csv("data/processed/val.csv", keep_default_na=False)
+if FAMILY_SET == "four":
+    train["family"] = train["family"].map(SIX_TO_FOUR)
+    val["family"] = val["family"].map(SIX_TO_FOUR)
 X_train, X_val, column_names = build_features(train, val, STAGES, 1)
 model = LogisticRegression(C=0.1, class_weight="balanced", max_iter=3000, random_state=SEED)
 model.fit(X_train, train["family"])
@@ -74,7 +84,11 @@ for accords in val["url"].map(raw):
     for accord in str(accords).split(","):
         accord = accord.strip()
         if accord in ACCORD_TO_FAMILY:
-            families.append(ACCORD_TO_FAMILY[accord])
+            family = ACCORD_TO_FAMILY[accord]
+            # With four families, gourmand + oriental is one family, so that perfume is pure
+            if FAMILY_SET == "four":
+                family = SIX_TO_FOUR[family]
+            families.append(family)
     is_pure.append(len(families) >= 2 and families[0] == families[1])
 is_pure = np.array(is_pure)
 print("\n3. Pure perfumes vs blends (share pure:", round(is_pure.mean(), 3), ")")
@@ -104,4 +118,4 @@ print("\n5. Val notes not seen in train:", round(unseen / total, 3))
 
 # 7. Save check 1, the main table
 os.makedirs("reports", exist_ok=True)
-check1.to_csv("reports/diagnose_similarity.csv")
+check1.to_csv("reports/diagnose_similarity" + SUFFIX + ".csv")

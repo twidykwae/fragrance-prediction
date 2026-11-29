@@ -1,0 +1,85 @@
+step: mlp  node: cse21507  cpus: 4
+python 3.14.4 pandas 3.0.6 sklearn 1.9.1
+done: min_count 1 fold 0
+done: min_count 1 fold 1
+done: min_count 1 fold 2
+done: min_count 1 fold 3
+done: min_count 1 fold 4
+done: min_count 5 fold 0
+done: min_count 5 fold 1
+done: min_count 5 fold 2
+done: min_count 5 fold 3
+done: min_count 5 fold 4
+done: min_count 20 fold 0
+done: min_count 20 fold 1
+done: min_count 20 fold 2
+done: min_count 20 fold 3
+done: min_count 20 fold 4
+
+=== six families ===
+family_set  min_count hidden  alpha  cv_macro_f1_mean  cv_macro_f1_std  epochs
+       six          1 (128,) 0.1000            0.3991           0.0110    15.4
+       six          1 (128,) 0.0010            0.3970           0.0135    14.2
+       six          1 (128,) 0.0001            0.3967           0.0148    14.8
+       six          1 (128,) 0.0100            0.3963           0.0073    14.0
+       six          1  (64,) 0.0010            0.3963           0.0084    15.6
+Best mean CV macro-F1 for each network size:
+hidden
+(128, 64)    0.3916
+(128,)       0.3991
+(64,)        0.3963
+Name: cv_macro_f1_mean, dtype: float64
+Val: {'val_macro_f1': 0.3898, 'val_macro_f1_no_conflict': 0.3915, 'val_accuracy': 0.4971}
+                precision    recall  f1-score   support
+
+        floral      0.520     0.705     0.598       808
+         woody      0.360     0.257     0.300       346
+         fresh      0.512     0.651     0.573       829
+      oriental      0.466     0.378     0.417       471
+      gourmand      0.518     0.312     0.390       458
+green_aromatic      0.455     0.032     0.060       156
+
+      accuracy                          0.497      3068
+     macro avg      0.472     0.389     0.390      3068
+  weighted avg      0.488     0.497     0.472      3068
+
+Confusion matrix (rows = true family, columns = predicted family):
+                floral  woody  fresh  oriental  gourmand  green_aromatic
+floral             570     29    133        34        42               0
+woody               78     89     88        72        18               1
+fresh              183     32    540        34        39               1
+oriental            95     68     98       178        28               4
+gourmand           151     20     99        45       143               0
+green_aromatic      20      9     97        19         6               5
+
+=== four families ===
+family_set  min_count hidden  alpha  cv_macro_f1_mean  cv_macro_f1_std  epochs
+      four          5  (64,) 0.0100            0.5006           0.0085    16.4
+      four          5  (64,) 0.0001            0.4996           0.0066    16.2
+      four          1  (64,) 0.0010            0.4991           0.0164    15.4
+      four          1  (64,) 0.1000            0.4973           0.0182    17.6
+      four          1  (64,) 0.0001            0.4973           0.0159    15.8
+Best mean CV macro-F1 for each network size:
+hidden
+(128, 64)    0.4970
+(128,)       0.4952
+(64,)        0.5006
+Name: cv_macro_f1_mean, dtype: float64
+Val: {'val_macro_f1': 0.4839, 'val_macro_f1_no_conflict': 0.4871, 'val_accuracy': 0.5502}
+              precision    recall  f1-score   support
+
+      floral      0.548     0.583     0.565       808
+       woody      0.333     0.139     0.196       346
+       fresh      0.619     0.638     0.628       985
+    oriental      0.515     0.582     0.546       929
+
+    accuracy                          0.550      3068
+   macro avg      0.504     0.485     0.484      3068
+weighted avg      0.537     0.550     0.538      3068
+
+Confusion matrix (rows = true family, columns = predicted family):
+          floral  woody  fresh  oriental
+floral       471     19    145       173
+woody         51     48     79       168
+fresh        168     20    628       169
+oriental     169     57    162       541
