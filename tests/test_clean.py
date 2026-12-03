@@ -46,8 +46,13 @@ class TestCleanFile(unittest.TestCase):
 
     def test_columns(self):
         expected = ["name", "brand", "concentration", "url", "top_notes", "mid_notes", "base_notes", "family",
-                    "family_ranking", "label_conflict"]
+                    "family_ranking", "families", "label_conflict"]
         self.assertEqual(list(self.clean.columns), expected)
+
+    def test_families_start_with_the_family(self):
+        # The multi-label target always holds the single-label family first
+        first = self.clean["families"].str.split("; ").str[0]
+        self.assertTrue((first == self.clean["family"]).all())
 
     def test_family_ranking_starts_with_the_family(self):
         # The first family in the ranking is the target family

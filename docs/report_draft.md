@@ -274,11 +274,9 @@ But 77% of perfumes have no close match in train. Most note combinations are uni
 
 ### 4.5 Model complexity and dataset size (research question 3)
 
-We changed one setting at a time and measured train and validation error.
-Error = 1 − macro-F1.
-
-**[PENDING]** Four-family version of this chart (`error_curves_overview_four.png`, cluster job).
-The chart below is the six-family version. It shows the same pattern.
+**Model complexity.** We changed one setting at a time and measured train and validation error.
+Error = 1 − macro-F1. This check used the six families.
+The four families use the same models and settings, so we expect the same pattern.
 
 ![Train vs validation error](../reports/figures/error_curves_overview.png)
 
@@ -288,11 +286,28 @@ The chart below is the six-family version. It shows the same pattern.
   A bigger network only memorizes the training data.
 - **kNN (k):** validation error stays almost the same for each k.
 - **All models:** validation error stops at the same level. No setting goes below it.
-- **Dataset size:** Logistic Regression stops improving after about 75% of train.
-  kNN and the MLP still improve a little.
+**Dataset size (learning curves, four families).** We trained each model on 10% to 100% of the training data.
+The validation score is the mean of the 5 CV folds.
+
+| Training perfumes | LogReg | kNN | MLP |
+|---|---|---|---|
+| 1,151 (10%) | 0.454 | 0.373 | 0.429 |
+| 2,878 (25%) | 0.485 | 0.401 | 0.439 |
+| 5,757 (50%) | 0.499 | 0.428 | 0.464 |
+| 8,635 (75%) | 0.507 | 0.442 | 0.476 |
+| 11,514 (100%) | 0.518 | 0.463 | 0.503 |
+
+![Learning curve, Logistic Regression](../reports/figures/learning_logreg_four.png)
+
+- All three models still improve a little with more data.
+- The gain gets smaller: 10 times more data gives LogReg only +0.06.
+  The last 25% of the data gives +0.011.
+- The LogReg train score falls (0.72 → 0.61) and the validation score rises. The gap gets smaller.
+- kNN has a train score near 0.97 at every size. Each train perfume is its own nearest neighbor.
+  So the kNN train score does not tell us about overfitting.
 
 Three very different models stop at the same level.
-More complexity does not help, and more data helps only a little.
+More complexity does not help. More data helps, but each new perfume helps less.
 
 ### 4.6 Can better cleaning help?
 
@@ -312,6 +327,17 @@ We compared each idea with the current features on each fold.
 - The extra columns give a small gain of 0.01. All 5 folds improve.
 - But 0.01 is smaller than the normal difference between folds (0.013).
 
+We also tried a much stricter cleaning in a separate copy of the project.
+It removed all conflicting labels, kept one row per perfume and one row per note set (18,064 rows).
+
+| Train data | Score on the normal val set |
+|---|---|
+| Normal cleaning | 0.507 |
+| Strict cleaning | 0.497 |
+
+Strict cleaning does not make the model better.
+Scores increase only when the validation set is also cleaned. That makes the test easier, not the model better.
+
 So better cleaning does not remove the limit. The limit is in the target (section 4.4).
 
 ### 4.7 Class imbalance (research question 3)
@@ -321,15 +347,22 @@ Woody is the smallest family (11%). Woody recall is the share of real woody perf
 | Model | Class weights | Woody recall | Woody F1 |
 |---|---|---|---|
 | LogReg | balanced | **0.44** | **0.34** |
-| kNN | none | 0.13 | 0.20 |
-| MLP | none | 0.14 | 0.20 |
+| kNN | none | 0.12 | 0.19 |
+| MLP | none | 0.12 | 0.19 |
+
+![Recall per family](../reports/figures/imbalance_recall_four.png)
 
 - Logistic Regression uses balanced class weights. kNN and the MLP do not.
-- kNN and the MLP find only 1 in 7 woody perfumes.
-- This explains why LogReg wins on macro-F1 but the MLP wins on accuracy.
-  LogReg gives up some accuracy on big families to find more woody perfumes.
+- kNN and the MLP find only 1 in 8 woody perfumes. Big families win their votes.
+- For the big families, the three models are close (recall 0.59 to 0.65).
 
-**[PENDING]** One chart: recall for each family and model.
+Balanced weights have a cost:
+- LogReg finds fewer oriental perfumes (recall 0.41, MLP 0.60).
+- Many of its "woody" answers are wrong (woody precision 0.28).
+  203 oriental perfumes get the answer "woody".
+
+This explains why LogReg wins on macro-F1 but the MLP wins on accuracy.
+LogReg gives up some accuracy on big families to find more woody perfumes.
 
 ### 4.8 Four families compared with six families
 
@@ -369,19 +402,81 @@ Four families is a coarser question, not a better model.
 
 ### 4.9 Note stages (research question 2)
 
-**[PENDING]** Results of `python -m src.stages` (cluster job).
+We trained each model on 7 stage subsets: top, middle, base, each pair, and all three.
+Each model keeps its best setting from section 4.1. We did not tune again.
 
-Plan: we train each model on 7 stage subsets.
-The subsets are top, middle, base, each pair, and all three.
+CV macro-F1 (mean of 5 folds). Chance is 0.25.
+
+| Stages used | LogReg | kNN | MLP |
+|---|---|---|---|
+| top | 0.415 | 0.391 | 0.382 |
+| **middle** | **0.446** | **0.422** | **0.430** |
+| base | 0.390 | 0.354 | 0.351 |
+| top + middle | 0.485 | 0.456 | 0.458 |
+| top + base | 0.463 | 0.417 | 0.432 |
+| middle + base | 0.484 | 0.432 | 0.454 |
+| **all three** | **0.518** | **0.461** | **0.501** |
 
 ![Stage results](../reports/figures/stages_four.png)
 
-![Stage per family](../reports/figures/stages_per_family.png)
+- **Middle notes are the most useful single stage** for all three models.
+- **Base notes are the least useful single stage** for all three models.
+- Each extra stage improves the score. All three stages together are the best.
+- The order is the same for all three models. So this is a property of the data, not of one model.
+- The fold spread is about 0.01. The gaps between single stages (0.03 to 0.06) are larger. So they are real.
 
-Questions to answer:
-- Which single stage is best?
-- Do base notes help woody and oriental most? Do top notes help fresh most?
-- Do all three stages together beat the best pair?
+A possible reason (our interpretation):
+- Middle notes are the "heart" of a perfume. Rose, jasmine, and peony are middle notes.
+- A few base notes occur in many perfumes of all families.
+  Musk is a base note in 41% of train perfumes, sandalwood in 30%, vanilla in 27%, and amber in 26%.
+  A common note does not help to separate the families.
+- The base stage also has the fewest different notes (1,429). The middle stage has the most (2,048).
+
+### 4.10 Multi-label target: a perfume can have two families
+
+Sections 4.4 and 4.8 show that most perfumes are blends.
+So we also tried a target that allows two families.
+
+**The target.** We take the families of the first two accords that have a family.
+- Accords "Woody, Sweet" give {woody, oriental}. This perfume is a blend.
+- Accords "Woody, Earthy" give {woody}. This perfume is pure.
+- 67.5% of train perfumes have two families.
+
+**The models.** Each model gives a yes/no answer for each of the four families.
+- Logistic Regression: one yes/no model for each family (one-vs-rest).
+  The normal (multinomial) model gives probabilities that add up to 1. So it can choose only one family.
+  Four separate yes/no models can say "yes" to woody and to oriental at the same time.
+- kNN and the MLP accept a yes/no answer for each family directly.
+- Each model keeps its best setting from section 4.1. We did not tune again.
+
+**The scores.**
+- Macro-F1: the F1 of each family (yes/no), then the mean of the four.
+- Exact match: the share of perfumes where the predicted set of families is exactly right.
+- Chance: the same answers, shuffled between perfumes.
+
+| Model | CV macro-F1 | Val macro-F1 | Chance | Gain over chance | Exact match | Chance |
+|---|---|---|---|---|---|---|
+| **LogReg** | **0.683** | **0.689** | 0.428 | **+0.26** | 0.354 | 0.115 |
+| kNN | 0.603 | 0.594 | 0.388 | +0.21 | 0.339 | 0.136 |
+| MLP | 0.653 | 0.651 | 0.403 | +0.25 | **0.373** | 0.141 |
+
+Val F1 for each family:
+
+| Family | LogReg | kNN | MLP |
+|---|---|---|---|
+| fresh | **0.77** | 0.72 | **0.77** |
+| floral | **0.72** | 0.66 | 0.70 |
+| oriental | 0.71 | 0.69 | **0.73** |
+| woody | **0.57** | 0.31 | 0.41 |
+
+![Multi-label results](../reports/figures/multilabel_four.png)
+
+**What this shows:**
+- The scores are higher than single-label (LogReg 0.69 vs. 0.51).
+- But chance is also higher, because there are more "yes" answers to hit.
+- The gain over chance is about the same as single-label (LogReg +0.26 in both).
+- So the multi-label target describes blends better. The models do not learn more.
+- Logistic Regression is again the best model. Woody is again the weakest family.
 
 ---
 
@@ -394,7 +489,7 @@ Questions to answer:
 ## 6. Discussion and limitations
 
 - **The target is the main limit.** Most perfumes are blends. A single label loses information.
-  A multi-label target (predict all families of a perfume) is a better fit for this data.
+  A multi-label target fits blends better (section 4.10), but the gain over chance stays the same.
 - **Cleaning is not the limit.** The notes are already standard.
   The best cleaning and feature ideas gain only 0.01.
 - **The accord-to-family mapping is our own.** We used the Edwards wheel as a guide.
@@ -416,4 +511,6 @@ All models stop at the same score.
 More complexity, more data, and better cleaning each help by 0.01 or less.
 The reason is the target: most perfumes are blends, but each one gets only one family.
 When the second family also counts, macro-F1 increases to 0.81.
-A multi-label target is the best next step.
+A multi-label target describes blends better (macro-F1 0.69).
+But its gain over chance is the same as single-label.
+So the notes hold a fixed amount of information about the family, and all our models find about that amount.

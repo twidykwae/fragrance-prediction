@@ -43,6 +43,30 @@ def derive_family_ranking(main_accords):
     return "; ".join(ranking)
 
 
+def derive_families(main_accords):
+    """Return the families of the first two accords that have one. Example: "woody; gourmand".
+
+    This is the multi-label target: a blend gets both of its main families.
+    A perfume whose two main accords are in one family gets only that family.
+    The first family is always the single-label family (derive_family).
+    """
+    if not isinstance(main_accords, str):
+        return ""
+    families = []
+    accords_used = 0
+    for accord in main_accords.split(","):
+        accord = accord.strip()
+        # Accords without a family (Synthetic) are skipped and do not count
+        if accord not in ACCORD_TO_FAMILY:
+            continue
+        accords_used = accords_used + 1
+        if ACCORD_TO_FAMILY[accord] not in families:
+            families.append(ACCORD_TO_FAMILY[accord])
+        if accords_used == 2:
+            break
+    return "; ".join(families)
+
+
 def normalize_note(note):
     """Clean one note name, so that one note has only one spelling."""
     note = note.lower()

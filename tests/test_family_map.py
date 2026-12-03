@@ -3,7 +3,7 @@
 import unittest
 
 from src.family_map import ACCORD_TO_FAMILY, FAMILIES, FOUR_FAMILIES, SIX_TO_FOUR
-from src.utils import derive_family, derive_family_ranking
+from src.utils import derive_families, derive_family, derive_family_ranking
 
 # The 21 accords that occur in the Parfumo data.
 ALL_ACCORDS = [
@@ -43,6 +43,16 @@ class TestFamilyMap(unittest.TestCase):
         self.assertEqual(derive_family_ranking("Woody, Sweet, Earthy, Floral"), "woody; gourmand; floral")
         self.assertEqual(derive_family_ranking("Synthetic, Fresh"), "fresh")
         self.assertEqual(derive_family_ranking(float("nan")), "")
+
+    def test_families_use_the_first_two_accords(self):
+        # A blend gets both families; the third accord is not used
+        self.assertEqual(derive_families("Woody, Sweet, Floral"), "woody; gourmand")
+        # Two accords of one family give one family
+        self.assertEqual(derive_families("Woody, Earthy, Floral"), "woody")
+        # Synthetic has no family, so it does not count as one of the two
+        self.assertEqual(derive_families("Synthetic, Fresh, Floral"), "fresh; floral")
+        self.assertEqual(derive_families("Floral"), "floral")
+        self.assertEqual(derive_families(float("nan")), "")
 
     def test_every_family_has_one_of_the_four_edwards_families(self):
         self.assertEqual(sorted(SIX_TO_FOUR), sorted(FAMILIES))

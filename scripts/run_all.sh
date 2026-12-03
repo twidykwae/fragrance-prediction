@@ -20,3 +20,9 @@ python -m src.stages
 
 # 5. Experiment 4: learning curves (does more data help?)
 python -m src.learning_curves
+
+# 6. Extra: multi-label target (a blend can have two families)
+python -m src.multilabel
+
+# Class imbalance: recall per family for each model (reads the val results, trains nothing)
+python -m src.imbalance

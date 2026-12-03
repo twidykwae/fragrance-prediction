@@ -1,0 +1,25 @@
+{'subset': 'top', 'model': 'logreg', 'cv_macro_f1': np.float64(0.4154), 'cv_std': np.float64(0.0075), 'val_macro_f1': 0.4099}
+{'subset': 'top', 'model': 'knn', 'cv_macro_f1': np.float64(0.3913), 'cv_std': np.float64(0.0079), 'val_macro_f1': 0.4058}
+{'subset': 'top', 'model': 'mlp', 'cv_macro_f1': np.float64(0.3815), 'cv_std': np.float64(0.0113), 'val_macro_f1': 0.3822}
+{'subset': 'mid', 'model': 'logreg', 'cv_macro_f1': np.float64(0.4462), 'cv_std': np.float64(0.0082), 'val_macro_f1': 0.442}
+{'subset': 'mid', 'model': 'knn', 'cv_macro_f1': np.float64(0.4221), 'cv_std': np.float64(0.0069), 'val_macro_f1': 0.4007}
+{'subset': 'mid', 'model': 'mlp', 'cv_macro_f1': np.float64(0.4298), 'cv_std': np.float64(0.007), 'val_macro_f1': 0.4029}
+{'subset': 'base', 'model': 'logreg', 'cv_macro_f1': np.float64(0.3895), 'cv_std': np.float64(0.008), 'val_macro_f1': 0.3804}
+{'subset': 'base', 'model': 'knn', 'cv_macro_f1': np.float64(0.3541), 'cv_std': np.float64(0.0074), 'val_macro_f1': 0.346}
+{'subset': 'base', 'model': 'mlp', 'cv_macro_f1': np.float64(0.3511), 'cv_std': np.float64(0.0124), 'val_macro_f1': 0.3356}
+{'subset': 'top+mid', 'model': 'logreg', 'cv_macro_f1': np.float64(0.4849), 'cv_std': np.float64(0.008), 'val_macro_f1': 0.4833}
+{'subset': 'top+mid', 'model': 'knn', 'cv_macro_f1': np.float64(0.4564), 'cv_std': np.float64(0.005), 'val_macro_f1': 0.4454}
+{'subset': 'top+mid', 'model': 'mlp', 'cv_macro_f1': np.float64(0.458), 'cv_std': np.float64(0.0142), 'val_macro_f1': 0.4679}
+{'subset': 'top+base', 'model': 'logreg', 'cv_macro_f1': np.float64(0.4626), 'cv_std': np.float64(0.0155), 'val_macro_f1': 0.4586}
+{'subset': 'top+base', 'model': 'knn', 'cv_macro_f1': np.float64(0.4169), 'cv_std': np.float64(0.0069), 'val_macro_f1': 0.4185}
+{'subset': 'top+base', 'model': 'mlp', 'cv_macro_f1': np.float64(0.4318), 'cv_std': np.float64(0.0097), 'val_macro_f1': 0.4522}
+{'subset': 'mid+base', 'model': 'logreg', 'cv_macro_f1': np.float64(0.4837), 'cv_std': np.float64(0.0154), 'val_macro_f1': 0.4763}
+{'subset': 'mid+base', 'model': 'knn', 'cv_macro_f1': np.float64(0.4321), 'cv_std': np.float64(0.0056), 'val_macro_f1': 0.4281}
+{'subset': 'mid+base', 'model': 'mlp', 'cv_macro_f1': np.float64(0.4536), 'cv_std': np.float64(0.0199), 'val_macro_f1': 0.459}
+{'subset': 'all', 'model': 'logreg', 'cv_macro_f1': np.float64(0.5176), 'cv_std': np.float64(0.0116), 'val_macro_f1': 0.5069}
+{'subset': 'all', 'model': 'knn', 'cv_macro_f1': np.float64(0.4613), 'cv_std': np.float64(0.0043), 'val_macro_f1': 0.4531}
+{'subset': 'all', 'model': 'mlp', 'cv_macro_f1': np.float64(0.5013), 'cv_std': np.float64(0.0168), 'val_macro_f1': 0.4866}
+
+real	5m21.728s
+user	0m0.047s
+sys	0m0.046s

@@ -15,7 +15,7 @@ import os
 
 import pandas as pd
 
-from src.utils import derive_family, derive_family_ranking, normalize_note_list
+from src.utils import derive_families, derive_family, derive_family_ranking, normalize_note_list
 
 # Number is read as text, because it has leading zeros.
 # Release_Year is read as text, because we compare it with the end of the name.
@@ -77,6 +77,9 @@ clean["family"] = df["Main_Accords"].apply(derive_family).values
 # 7a. All families of the accords, in order ("woody; gourmand; oriental").
 # This is for evaluation only (top-2 / top-3 checks). It is never a feature.
 clean["family_ranking"] = df["Main_Accords"].apply(derive_family_ranking).values
+# 7b. The multi-label target: the families of the first two accords ("woody; gourmand").
+# A blend gets both families. It is a target only, never a feature.
+clean["families"] = df["Main_Accords"].apply(derive_families).values
 
 # 8. Remove perfumes with no notes in all three stages (they have no features)
 has_notes = (clean["top_notes"] != "") | (clean["mid_notes"] != "") | (clean["base_notes"] != "")
