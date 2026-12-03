@@ -2,7 +2,7 @@
 
 SYS 411 Final Project. DRAFT.
 
-Parts marked **[PENDING]** need results that we do not have yet.
+All results are final. The test set was used one time.
 
 ---
 
@@ -14,7 +14,7 @@ The data has 20,523 perfumes from the Parfumo website.
 Each perfume has top, middle, and base notes.
 We compare Logistic Regression, k-Nearest Neighbors (kNN), and a neural network (MLP).
 
-Logistic Regression is the best model, with a validation macro-F1 of 0.51.
+Logistic Regression is the best model. On the test set, its macro-F1 is 0.52.
 A random guess gets 0.25.
 The models learn real perfume knowledge. For example, vanilla and honey point to oriental.
 But all three models stop at the same score.
@@ -482,7 +482,30 @@ Val F1 for each family:
 
 ## 5. Final test result
 
-**[PENDING]** We score the best model one time on the test set.
+We used the test set one time, after all choices were final.
+Logistic Regression was the chosen model before the test, because it had the best val macro-F1.
+We also scored kNN and the MLP, so we can compare them.
+Each model is the same model that we scored on val (the val scores repeat exactly).
+
+| Model | Val macro-F1 | **Test macro-F1** | Test accuracy | Chance (test) |
+|---|---|---|---|---|
+| **Logistic Regression** | 0.507 | **0.523** | 0.543 | 0.249 |
+| kNN | 0.453 | 0.459 | 0.524 | 0.251 |
+| MLP | 0.487 | 0.502 | **0.571** | 0.244 |
+
+Test F1 and recall for each family (Logistic Regression):
+
+| Family | Test perfumes | F1 | Recall |
+|---|---|---|---|
+| fresh | 980 | 0.62 | 0.62 |
+| floral | 801 | 0.58 | 0.60 |
+| oriental | 931 | 0.50 | 0.43 |
+| woody | 350 | 0.41 | 0.51 |
+
+- The test scores are close to the val scores (0.006 to 0.016 higher). So the results generalize to new perfumes.
+- The order of the models is the same as on val. LogReg is best on macro-F1, and the MLP on accuracy.
+- Woody recall on test: LogReg 0.51, kNN 0.12, MLP 0.14. The class imbalance result repeats.
+- **Final result: Logistic Regression, test macro-F1 0.52. Chance is 0.25.**
 
 ---
 

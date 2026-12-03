@@ -10,7 +10,7 @@ The full details and numbers are in `report_draft.md`.
 1. I want to predict a perfume's family (floral, fresh, oriental, woody) from its notes.
 2. The dataset has no family column, so I built one from the perfume's "main accords".
 3. I compared three models: Logistic Regression, kNN, and a neural network (MLP).
-4. Logistic Regression is the best: macro-F1 0.51, where a random guess gets 0.25.
+4. Logistic Regression is the best: test macro-F1 0.52, where a random guess gets 0.25.
 5. The score stops there because most perfumes are blends of two families, but I give each perfume one label.
 6. When the second family also counts as correct, the score goes to 0.81. So the models learn real patterns.
 
@@ -89,6 +89,7 @@ So a stronger model would memorize more, not predict better. The limit is the si
 
 **"How do you know you are not overfitting?"**
 Validation scores are within 0.015 of the CV scores. The test set was used only once, at the end.
+The test score (0.52) is close to the validation score (0.51). So the model works on new perfumes.
 I also checked train vs. validation error for each setting (C, k, network size, epochs).
 
 **"How do you know there is no leakage?"**

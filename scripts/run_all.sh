@@ -26,3 +26,6 @@ python -m src.multilabel
 
 # Class imbalance: recall per family for each model (reads the val results, trains nothing)
 python -m src.imbalance
+
+# Final test: score each model ONE time on the test set (run last)
+python -m src.final_test
