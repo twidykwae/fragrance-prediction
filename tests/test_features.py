@@ -4,7 +4,7 @@ import unittest
 
 import pandas as pd
 
-from src.utils import make_note_counter, split_notes, stage_notes
+from src.features.build_features import make_note_counter, split_notes, stage_notes
 
 TRAIN = pd.DataFrame({
     "top_notes": ["bergamot, lemon", "bergamot", "", "rose"],

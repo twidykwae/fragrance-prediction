@@ -1,0 +1,186 @@
+---1. Loading data...
+Raw rows: 59325
+---2. Cleaning data...
+Clean rows: 20523
+---3. Adding the Fragrantica perfumes and keeping the pure perfumes...
+Pure rows: 17858 {'fresh': 7330, 'oriental': 5721, 'floral': 3419, 'woody': 1388}
+---4. Splitting data 70 / 15 / 15...
+train 12500 | val 2679 | test 2679
+---5. Creating EDA charts...
+---6. Tuning the models with 5-fold CV inside train (experiments 1 and 3)...
+
+logreg best setting: {'model__C': 1, 'model__class_weight': None, 'notes__min_df': 1} | CV macro-F1: 0.7846
+Val:
+{'macro_f1': 0.7796, 'accuracy': 0.8339}
+              precision    recall  f1-score   support
+
+      floral      0.785     0.789     0.787       513
+       woody      0.669     0.543     0.599       208
+       fresh      0.871     0.901     0.886      1099
+    oriental      0.847     0.845     0.846       859
+
+    accuracy                          0.834      2679
+   macro avg      0.793     0.770     0.780      2679
+weighted avg      0.831     0.834     0.832      2679
+
+
+knn best setting: {'model__n_neighbors': 11, 'model__weights': 'distance', 'notes__min_df': 5} | CV macro-F1: 0.6636
+Val:
+{'macro_f1': 0.6779, 'accuracy': 0.7544}
+              precision    recall  f1-score   support
+
+      floral      0.640     0.739     0.686       513
+       woody      0.702     0.317     0.437       208
+       fresh      0.796     0.842     0.818      1099
+    oriental      0.783     0.758     0.770       859
+
+    accuracy                          0.754      2679
+   macro avg      0.730     0.664     0.678      2679
+weighted avg      0.755     0.754     0.748      2679
+
+
+mlp best setting: {'model__alpha': 0.001, 'model__hidden_layer_sizes': (64,), 'notes__min_df': 1} | CV macro-F1: 0.7843
+Val:
+{'macro_f1': 0.7859, 'accuracy': 0.8391}
+              precision    recall  f1-score   support
+
+      floral      0.812     0.797     0.804       513
+       woody      0.687     0.538     0.604       208
+       fresh      0.869     0.903     0.885      1099
+    oriental      0.845     0.856     0.850       859
+
+    accuracy                          0.839      2679
+   macro avg      0.803     0.774     0.786      2679
+weighted avg      0.836     0.839     0.837      2679
+
+
+svm best setting: {'model__C': 0.1, 'model__class_weight': 'balanced', 'notes__min_df': 1} | CV macro-F1: 0.7898
+Val:
+{'macro_f1': 0.7936, 'accuracy': 0.8395}
+              precision    recall  f1-score   support
+
+      floral      0.787     0.834     0.810       513
+       woody      0.590     0.663     0.624       208
+       fresh      0.899     0.877     0.888      1099
+    oriental      0.867     0.837     0.852       859
+
+    accuracy                          0.839      2679
+   macro avg      0.786     0.803     0.794      2679
+weighted avg      0.843     0.839     0.841      2679
+
+---7. Comparing the models on val...
+---8. Experiment 2: which note stage predicts the family best?
+  subset  model  cv_macro_f1  cv_std  val_macro_f1
+     top logreg       0.5689  0.0159        0.5681
+     top    knn       0.5192  0.0092        0.5394
+     top    mlp       0.5480  0.0264        0.5155
+     top    svm       0.5896  0.0079        0.6018
+     mid logreg       0.6222  0.0055        0.6166
+     mid    knn       0.5778  0.0041        0.5775
+     mid    mlp       0.6233  0.0118        0.6237
+     mid    svm       0.6442  0.0088        0.6259
+    base logreg       0.5100  0.0059        0.5084
+    base    knn       0.4547  0.0108        0.4561
+    base    mlp       0.4994  0.0165        0.5142
+    base    svm       0.5375  0.0072        0.5666
+ top+mid logreg       0.7181  0.0048        0.7071
+ top+mid    knn       0.6338  0.0032        0.6431
+ top+mid    mlp       0.7099  0.0202        0.7107
+ top+mid    svm       0.7273  0.0076        0.7262
+top+base logreg       0.6807  0.0173        0.6880
+top+base    knn       0.5821  0.0101        0.6018
+top+base    mlp       0.6715  0.0215        0.6815
+top+base    svm       0.6868  0.0148        0.6978
+mid+base logreg       0.7145  0.0052        0.7177
+mid+base    knn       0.6136  0.0088        0.6087
+mid+base    mlp       0.7141  0.0091        0.7142
+mid+base    svm       0.7180  0.0071        0.7307
+     all logreg       0.7846  0.0075        0.7796
+     all    knn       0.6636  0.0098        0.6779
+     all    mlp       0.7843  0.0096        0.7859
+     all    svm       0.7898  0.0081        0.7936
+---9. Experiment 4: does more training data help?
+ model  train_rows  train_macro_f1  validation_macro_f1
+logreg        1000          0.9703               0.6739
+logreg        2500          0.9405               0.7276
+logreg        5000          0.9132               0.7558
+logreg        7500          0.9046               0.7747
+logreg       10000          0.8958               0.7846
+   knn        1000          0.9993               0.5593
+   knn        2500          0.9996               0.6062
+   knn        5000          0.9994               0.6276
+   knn        7500          0.9993               0.6538
+   knn       10000          0.9991               0.6599
+   mlp        1000          0.9213               0.6730
+   mlp        2500          0.8785               0.7087
+   mlp        5000          0.8888               0.7615
+   mlp        7500          0.8805               0.7789
+   mlp       10000          0.8816               0.7856
+   svm        1000          0.9609               0.6930
+   svm        2500          0.9309               0.7438
+   svm        5000          0.9082               0.7673
+   svm        7500          0.8953               0.7803
+   svm       10000          0.8865               0.7898
+---10. Final test: each model scored one time on the test set...
+
+logreg test:
+{'macro_f1': 0.7875, 'accuracy': 0.8313}
+              precision    recall  f1-score   support
+
+      floral      0.762     0.776     0.769       513
+       woody      0.724     0.606     0.660       208
+       fresh      0.873     0.903     0.888      1100
+    oriental      0.839     0.828     0.833       858
+
+    accuracy                          0.831      2679
+   macro avg      0.800     0.778     0.787      2679
+weighted avg      0.830     0.831     0.830      2679
+
+
+knn test:
+{'macro_f1': 0.671, 'accuracy': 0.7454}
+              precision    recall  f1-score   support
+
+      floral      0.612     0.715     0.659       513
+       woody      0.728     0.322     0.447       208
+       fresh      0.799     0.831     0.815      1100
+    oriental      0.770     0.756     0.763       858
+
+    accuracy                          0.745      2679
+   macro avg      0.727     0.656     0.671      2679
+weighted avg      0.748     0.745     0.740      2679
+
+
+mlp test:
+{'macro_f1': 0.7942, 'accuracy': 0.838}
+              precision    recall  f1-score   support
+
+      floral      0.782     0.764     0.773       513
+       woody      0.738     0.611     0.668       208
+       fresh      0.869     0.914     0.891      1100
+    oriental      0.848     0.840     0.844       858
+
+    accuracy                          0.838      2679
+   macro avg      0.810     0.782     0.794      2679
+weighted avg      0.836     0.838     0.836      2679
+
+
+svm test:
+{'macro_f1': 0.7976, 'accuracy': 0.8346}
+              precision    recall  f1-score   support
+
+      floral      0.746     0.815     0.779       513
+       woody      0.662     0.707     0.684       208
+       fresh      0.892     0.883     0.887      1100
+    oriental      0.866     0.816     0.840       858
+
+    accuracy                          0.835      2679
+   macro avg      0.792     0.805     0.798      2679
+weighted avg      0.838     0.835     0.836      2679
+
+ model  val_macro_f1  test_macro_f1  test_accuracy  test_macro_f1_chance  test_accuracy_chance
+logreg        0.7796         0.7875         0.8313                0.2371                0.3109
+   knn        0.6779         0.6710         0.7454                0.2364                0.3177
+   mlp        0.7859         0.7942         0.8380                0.2377                0.3135
+   svm        0.7936         0.7976         0.8346                0.2383                0.3057
+Done.

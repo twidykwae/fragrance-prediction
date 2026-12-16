@@ -1,4 +1,0 @@
-model,val_macro_f1,test_macro_f1,test_accuracy,test_macro_f1_chance
-logreg,0.5069,0.5232,0.5434,0.2492
-knn,0.4531,0.4587,0.5242,0.2505
-mlp,0.4866,0.5023,0.5705,0.2441

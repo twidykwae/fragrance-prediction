@@ -2,8 +2,8 @@
 
 import unittest
 
-from src.family_map import ACCORD_TO_FAMILY, FAMILIES, FOUR_FAMILIES, SIX_TO_FOUR
-from src.utils import derive_families, derive_family, derive_family_ranking
+from src.data.family_map import ACCORD_TO_FAMILY, FAMILIES, FOUR_FAMILIES, SIX_TO_FOUR
+from src.data.preprocess import derive_family, is_pure
 
 # The 21 accords that occur in the Parfumo data.
 ALL_ACCORDS = [
@@ -38,21 +38,10 @@ class TestFamilyMap(unittest.TestCase):
     def test_synthetic_falls_back_to_the_next_accord(self):
         self.assertEqual(derive_family("Synthetic, Woody, Fresh"), "woody")
 
-    def test_family_ranking_keeps_order_and_skips_repeats(self):
-        # Woody and Earthy are both woody, so woody is listed one time only
-        self.assertEqual(derive_family_ranking("Woody, Sweet, Earthy, Floral"), "woody; gourmand; floral")
-        self.assertEqual(derive_family_ranking("Synthetic, Fresh"), "fresh")
-        self.assertEqual(derive_family_ranking(float("nan")), "")
-
-    def test_families_use_the_first_two_accords(self):
-        # A blend gets both families; the third accord is not used
-        self.assertEqual(derive_families("Woody, Sweet, Floral"), "woody; gourmand")
-        # Two accords of one family give one family
-        self.assertEqual(derive_families("Woody, Earthy, Floral"), "woody")
-        # Synthetic has no family, so it does not count as one of the two
-        self.assertEqual(derive_families("Synthetic, Fresh, Floral"), "fresh; floral")
-        self.assertEqual(derive_families("Floral"), "floral")
-        self.assertEqual(derive_families(float("nan")), "")
+    def test_no_family_gives_none(self):
+        self.assertIsNone(derive_family("Synthetic"))
+        self.assertIsNone(derive_family("Main Accords"))
+        self.assertIsNone(derive_family(float("nan")))
 
     def test_every_family_has_one_of_the_four_edwards_families(self):
         self.assertEqual(sorted(SIX_TO_FOUR), sorted(FAMILIES))
@@ -60,7 +49,13 @@ class TestFamilyMap(unittest.TestCase):
         self.assertEqual(SIX_TO_FOUR["gourmand"], "oriental")
         self.assertEqual(SIX_TO_FOUR["green_aromatic"], "fresh")
 
-    def test_no_family_gives_none(self):
-        self.assertIsNone(derive_family("Synthetic"))
-        self.assertIsNone(derive_family("Main Accords"))
-        self.assertIsNone(derive_family(float("nan")))
+    def test_pure_needs_two_accords_in_one_four_family(self):
+        self.assertTrue(is_pure("Citrus, Fresh, Woody"))
+        # Sweet (gourmand) and Spicy (oriental) are both oriental in the four families
+        self.assertTrue(is_pure("Sweet, Spicy, Floral"))
+        self.assertFalse(is_pure("Woody, Floral"))
+        # Synthetic has no family, so it does not count as one of the two
+        self.assertTrue(is_pure("Synthetic, Fresh, Citrus"))
+        # One accord alone is not enough proof
+        self.assertFalse(is_pure("Floral"))
+        self.assertFalse(is_pure(float("nan")))
