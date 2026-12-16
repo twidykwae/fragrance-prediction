@@ -1,26 +1,23 @@
 # Predicting Fragrance Families from Notes
 
-SYS 411 Final Project Report
+**SYS 411 Final Project Report**
 
-Twidy Kwae · December 2026
+Twidy Kwae
 
-## Summary
+December 2026
 
-A perfume has a list of notes, for example bergamot, rose and musk.
-Perfume experts also put each perfume into a family.
-In this project, I try to predict the family of a perfume from its notes only.
+## Abstract
+
+In this project, I predict the fragrance family of a perfume from its notes only.
 I use the four families of the Michael Edwards fragrance wheel: floral, fresh, oriental and woody.
-
-I compare three machine learning models: Logistic Regression, k-Nearest Neighbors (kNN) and a small neural network (MLP).
-The data has 17,858 perfumes from two websites, Parfumo and Fragrantica.
-
-The main results:
-
-- Logistic Regression and the MLP are almost equal. On the test set, they get 83.1% and 83.8% accuracy.
-- kNN is clearly the weakest model, with 74.5% accuracy.
-- A random guess gets about 31% accuracy.
-- Middle notes are the most useful note stage. Base notes are the least useful.
-- More training data helps every model. A more complex model does not help.
+The data has 17,858 "pure" perfumes from two websites, Parfumo and Fragrantica.
+Each note in each stage becomes one 0/1 feature.
+I compare three models: Logistic Regression, k-Nearest Neighbors (kNN) and a small neural network (MLP).
+I tune each model with 5-fold cross-validation, and I use the test set only one time, at the end.
+Logistic Regression and the MLP are almost equal, with 83.1% and 83.8% test accuracy (macro-F1 0.79).
+kNN is the weakest model, with 74.5%. A random guess gets about 31%.
+Middle notes give the most information, and base notes give the least.
+More training data helps every model, but a more complex model does not.
 
 ## 1. Introduction
 
@@ -33,8 +30,10 @@ A perfume has notes in three stages:
 - **Base notes** stay for many hours. Example: musk.
 
 A fragrance family is a group of perfumes that smell alike.
-The Michael Edwards fragrance wheel is a standard system for these families.
+The Michael Edwards fragrance wheel [3] is a standard system for these families.
 It has four main families:
+
+Table: The four main families of the Michael Edwards wheel
 
 | Family | Typical notes |
 |---|---|
@@ -76,14 +75,14 @@ I expected the MLP to perform best, for two reasons:
 
 ### 2.1 Sources
 
-**Parfumo.** The main data is the Parfumo dataset from TidyTuesday (10 December 2024).
+**Parfumo.** The main data is the Parfumo dataset from TidyTuesday (10 December 2024) [1].
 It has 59,325 perfumes and 12 columns.
 The important columns are Top_Notes, Middle_Notes, Base_Notes and Main_Accords.
 Parfumo users vote for the "main accords" of a perfume, for example "Woody, Spicy, Amber".
 
 **Fragrantica.** Parfumo gave too few clear perfumes (see section 2.4).
 Thus, I added perfumes from a second website, Fragrantica.
-The file comes from the Kaggle dataset "Fragrantica Perfumes" by Le Decanteur (license CC BY-NC-SA 4.0).
+The file comes from the Kaggle dataset "Fragrantica Perfumes" by Le Decanteur (license CC BY-NC-SA 4.0) [2].
 I used the same family mapping and the same rules for this data.
 I removed every Fragrantica perfume that Parfumo already has. Thus, no perfume occurs two times.
 
@@ -105,6 +104,8 @@ The model sees the notes only.
 ### 2.3 Cleaning
 
 I cleaned the Parfumo data in these steps:
+
+Table: Cleaning steps for the Parfumo data
 
 | Step | Perfumes removed | Perfumes left |
 |---|---|---|
@@ -133,6 +134,8 @@ A perfume is pure when its first two accords are in the same family.
 I added the 14,042 Fragrantica perfumes to the 20,523 Parfumo perfumes (34,565 in total).
 Then I applied these filters:
 
+Table: Filters that keep only the pure perfumes
+
 | Step | Perfumes removed | Reason |
 |---|---|---|
 | Blends | 13,941 | No single correct family |
@@ -150,6 +153,8 @@ Then I applied these filters:
 ### 2.5 Exploratory data analysis (EDA)
 
 **The families are not balanced.**
+
+Table: Perfumes per family
 
 | Family | Perfumes | Share |
 |---|---|---|
@@ -188,6 +193,8 @@ Musk is in 44% of the perfumes. Bergamot is in 34%, vanilla in 33% and amber in 
 
 ### 3.2 Split
 
+Table: The train, validation and test split
+
 | Set | Perfumes | Use |
 |---|---|---|
 | Train | 12,500 (70%) | Train the models and tune them with cross-validation |
@@ -204,6 +211,8 @@ A perfume has many notes, so it has many 1s. That is why the name is "multi-hot"
 
 Example: a perfume with top bergamot and lemon, middle rose and base musk.
 
+Table: Multi-hot encoding of one example perfume
+
 | top_bergamot | top_lemon | mid_rose | base_musk | base_rose | base_vanilla | ... |
 |---|---|---|---|---|---|---|
 | 1 | 1 | 1 | 1 | 0 | 0 | ... |
@@ -214,6 +223,8 @@ Example: a perfume with top bergamot and lemon, middle rose and base musk.
 - I do not scale the features, because each value is already 0 or 1.
 
 ### 3.4 Models
+
+I use the scikit-learn library [4] for all models.
 
 **k-Nearest Neighbors (kNN).**
 kNN finds the k training perfumes with the most similar note lists. These perfumes vote on the family.
@@ -237,6 +248,8 @@ Thus, each model has a setting that keeps it simple, and I tuned it.
 The model trains on 4 parts and is scored on the 5th part. This repeats 5 times.
 The setting with the best mean score wins. Then the winner trains again on all of the training data.
 The test set is not used for tuning.
+
+Table: Settings tried in 5-fold cross-validation, and the best setting
 
 | Model | Settings I tried | Best setting |
 |---|---|---|
@@ -273,6 +286,8 @@ Its macro-F1 is only 0.15. A random guess gets about 31% accuracy and a macro-F1
 
 ### 4.1 Question 1: which model works best?
 
+Table: Train and test results for each model
+
 | Model | Train accuracy | Test accuracy | Train macro-F1 | Test macro-F1 |
 |---|---|---|---|---|
 | Logistic Regression | 91.2% | 83.1% | 0.887 | 0.788 |
@@ -295,7 +310,7 @@ Its macro-F1 is only 0.15. A random guess gets about 31% accuracy and a macro-F1
 The validation scores agree with the test scores. On validation, Logistic Regression gets 83.4% (macro-F1 0.780),
 the MLP gets 83.9% (0.786) and kNN gets 75.4% (0.678).
 
-**Results for each family (test F1):**
+Table: Test F1 for each family
 
 | Family | Test perfumes | Logistic Regression | kNN | MLP |
 |---|---|---|---|---|
@@ -318,6 +333,8 @@ Thus, the extra complexity of the MLP did not help much. A simple linear model i
 
 I trained each model again with the notes of one stage only, and then with pairs of stages.
 Each model kept its best settings. The score is the macro-F1 from 5-fold cross-validation in the training data.
+
+Table: Macro-F1 for each set of note stages (5-fold cross-validation)
 
 | Notes used | Logistic Regression | kNN | MLP |
 |---|---|---|---|
@@ -347,7 +364,7 @@ A possible reason:
 I trained each model on 1,000, 2,500, 5,000, 7,500 and 10,000 perfumes.
 Each time, I measured the score on the training perfumes and on held-out perfumes (5-fold cross-validation).
 
-Validation macro-F1:
+Table: Validation macro-F1 for each training size (5-fold cross-validation)
 
 | Training perfumes | Logistic Regression | kNN | MLP |
 |---|---|---|---|
@@ -371,7 +388,7 @@ I made each model more flexible or less flexible.
 Then I measured the train and validation accuracy with 5-fold cross-validation.
 In each table, the model gets more flexible from top to bottom.
 
-**Logistic Regression (C):**
+Table: Logistic Regression, different values of C
 
 | Setting | Train | Validation |
 |---|---|---|
@@ -380,7 +397,7 @@ In each table, the model gets more flexible from top to bottom.
 | **C = 1 (chosen)** | 91.8% | **83.3%** |
 | C = 10 | 95.2% | 81.6% |
 
-**MLP (network size):**
+Table: MLP, different network sizes
 
 | Setting | Train | Validation |
 |---|---|---|
@@ -389,7 +406,7 @@ In each table, the model gets more flexible from top to bottom.
 | 256 units | 91.3% | 82.5% |
 | 2 layers, 64 + 64 units | 91.0% | 83.2% |
 
-**kNN (number of neighbors k):**
+Table: kNN, different numbers of neighbors k
 
 | Setting | Train | Validation |
 |---|---|---|
@@ -466,7 +483,10 @@ It confirms that all good models stop at about the same score on this data.
 
 ## References
 
-- TidyTuesday, Parfumo Fragrance Dataset, 10 December 2024. https://github.com/rfordatascience/tidytuesday
-- Le Decanteur, "Fragrantica Perfumes", Kaggle (CC BY-NC-SA 4.0). https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes
-- M. Edwards, Fragrance Wheel, 1992–2016.
-- F. Pedregosa et al., "Scikit-learn: Machine Learning in Python", Journal of Machine Learning Research 12, 2011.
+[1] TidyTuesday, "Parfumo Fragrance Dataset", 10 December 2024. https://github.com/rfordatascience/tidytuesday
+
+[2] Le Decanteur, "Fragrantica Perfumes", Kaggle, CC BY-NC-SA 4.0. https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes
+
+[3] M. Edwards, "Fragrance Wheel", 1992–2016.
+
+[4] F. Pedregosa et al., "Scikit-learn: Machine Learning in Python", Journal of Machine Learning Research, vol. 12, 2011.
